@@ -4,11 +4,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 
-public interface Query<R> {
+public interface SQLSentence<R> {
 
 	List<?> params();
 
-	String body();
+	String sentence();
 
 	R map(ResultSet resultPointer) throws SQLException;
 }

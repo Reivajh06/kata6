@@ -1,6 +1,6 @@
 package reivajh06.kata6.sqlite;
 
-import reivajh06.kata6.sqlite.queries.Query;
+import reivajh06.kata6.sqlite.queries.SQLSentence;
 
 public class DatabaseClient {
 
@@ -12,7 +12,7 @@ public class DatabaseClient {
 		this.databasePath = databasePath;
 	}
 
-	public <R> R execute(Query<R> query) {
+	public <R> R execute(SQLSentence<R> query) {
 		return null;
 	}
 }

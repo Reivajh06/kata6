@@ -1,4 +1,4 @@
-package reivajh06.kata6.sqlite.queries;
+package reivajh06.kata6.adapters.sqlite.queries;
 
 public class SQLException extends RuntimeException {
 

@@ -7,6 +7,6 @@ public record GameObject(
 		String texture,
 		double width,
 		double height,
-		int collidable
+		boolean collidable
 ) {
 }

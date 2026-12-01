@@ -1,16 +1,18 @@
 package reivajh06.kata6.adapters.sqlite.updates;
 
+import reivajh06.kata6.adapters.sqlite.GameObjectColumns;
 import reivajh06.kata6.adapters.sqlite.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.ports.Sentence;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class DeleteRowSentence extends SqlSentence<Void> implements Sentence {
+public class DeleteSentence extends SqlSentence<Void> implements Sentence {
 
-	public static DeleteRowSentence ofGameObject(GameObject gameObject) {
-		return new DeleteRowSentence()
+	public static DeleteSentence ofGameObject(GameObject gameObject) {
+		return new DeleteSentence()
 				.addConditionalValue("identifier", gameObject.id())
 				.addConditionalValue("name", gameObject.name())
 				.addConditionalValue("type", gameObject.type())
@@ -20,7 +22,7 @@ public class DeleteRowSentence extends SqlSentence<Void> implements Sentence {
 				.addConditionalValue("collidable", gameObject.collidable());
 	}
 
-	public DeleteRowSentence addConditionalValue(String paramName, Object value) {
+	public DeleteSentence addConditionalValue(String paramName, Object value) {
 		addParam(paramName, value);
 		return this;
 	}
@@ -29,12 +31,21 @@ public class DeleteRowSentence extends SqlSentence<Void> implements Sentence {
 	public String content() {
 		StringBuilder conditionBuilder = new StringBuilder();
 
-		int paramCount = params().size();
+		List<?> paramFlattened = params.entrySet().stream()
+				.flatMap(e -> Stream.of(e.getKey(), e.getValue()))
+				.toList();
 
-		for(int i = 0; i < paramCount; i++) {
-			if(i % 2 != 0) conditionBuilder.append("=");
-			if(i >= 2 && i % 2 == 0) conditionBuilder.append(" and ");
-			conditionBuilder.append("?");
+		for(int i = 0; i < paramFlattened.size(); i++) {
+			if(i % 2 != 0) {
+				conditionBuilder.append("=");
+				conditionBuilder.append("?");
+				continue;
+
+			} else if(i >= 2) {
+				conditionBuilder.append(" and ");
+			}
+
+			conditionBuilder.append(paramFlattened.get(i));
 		}
 
 		return "DELETE FROM game_objects WHERE (%s)".formatted(conditionBuilder.toString());
@@ -42,8 +53,6 @@ public class DeleteRowSentence extends SqlSentence<Void> implements Sentence {
 
 	@Override
 	public List<?> params() {
-		return params.entrySet().stream()
-				.flatMap(e -> Stream.of(e.getKey(), e.getValue()))
-				.toList();
+		return Arrays.asList(params.values().toArray());
 	}
 }

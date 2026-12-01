@@ -1,7 +1,7 @@
 package reivajh06.kata6;
 
 import reivajh06.kata6.adapters.sqlite.SqliteDatabaseClient;
-import reivajh06.kata6.adapters.sqlite.updates.DeleteRowSentence;
+import reivajh06.kata6.adapters.sqlite.updates.DeleteSentence;
 import reivajh06.kata6.adapters.sqlite.updates.InsertSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
@@ -22,9 +22,9 @@ public class Main {
 		);
 
 		InsertSentence insertSentence = InsertSentence.ofGameObject(gameObject);
-		DeleteRowSentence deleteRowSentence = DeleteRowSentence.ofGameObject(gameObject);
+		DeleteSentence deleteSentence = DeleteSentence.ofGameObject(gameObject);
 
 		//databaseClient.executeUpdate(insertSentence);
-		databaseClient.executeUpdate(deleteRowSentence);
+		databaseClient.executeUpdate(deleteSentence);
 	}
 }

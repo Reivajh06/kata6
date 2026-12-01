@@ -41,6 +41,11 @@ public class InsertSentence implements SQLSentence<Void> {
 		return this;
 	}
 
+	public InsertSentence height(double height) {
+		params.put("height", height);
+		return this;
+	}
+
 	public InsertSentence collidable(boolean isCollidable) {
 		params.put("collidable", isCollidable ? 1 : 0);
 		return this;
@@ -60,7 +65,7 @@ public class InsertSentence implements SQLSentence<Void> {
 	}
 
 	@Override
-	public String sentence() {
+	public String content() {
 		return "INSERT INTO game_objects (identifier, name, type, texture, width, height, collidable) " +
 				"VALUES (?, ?, ?, ?, ?, ?, ?)";
 	}

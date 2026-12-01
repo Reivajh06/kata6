@@ -8,7 +8,7 @@ public interface SQLSentence<R> {
 
 	List<?> params();
 
-	String sentence();
+	String content();
 
 	R map(ResultSet resultPointer) throws SQLException;
 }

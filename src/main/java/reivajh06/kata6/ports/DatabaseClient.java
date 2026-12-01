@@ -8,5 +8,5 @@ public interface DatabaseClient {
 
 	List<GameObject> gameObjects();
 
-	boolean insertGameObject(GameObject gameObject);
+	void insertGameObject(GameObject gameObject);
 }

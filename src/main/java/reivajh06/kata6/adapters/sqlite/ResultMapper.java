@@ -1,4 +1,4 @@
-package reivajh06.kata6.adapters.sqlite.queries;
+package reivajh06.kata6.adapters.sqlite;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;

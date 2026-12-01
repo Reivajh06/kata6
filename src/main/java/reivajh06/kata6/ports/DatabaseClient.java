@@ -8,5 +8,7 @@ public interface DatabaseClient {
 
 	List<GameObject> gameObjects();
 
-	void insertGameObject(GameObject gameObject);
+	void executeUpdate(Sentence updateSentence);
+
+	<R> List<R> executeQuery(QuerySentence<R> querySentence);
 }

@@ -1,6 +1,5 @@
 package reivajh06.kata6.adapters.sqlite.updates;
 
-import reivajh06.kata6.adapters.sqlite.GameObjectColumns;
 import reivajh06.kata6.adapters.sqlite.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.ports.Sentence;
@@ -12,19 +11,14 @@ import java.util.stream.Stream;
 public class DeleteSentence extends SqlSentence<Void> implements Sentence {
 
 	public static DeleteSentence ofGameObject(GameObject gameObject) {
-		return new DeleteSentence()
-				.addConditionalValue("identifier", gameObject.id())
-				.addConditionalValue("name", gameObject.name())
-				.addConditionalValue("type", gameObject.type())
-				.addConditionalValue("texture", gameObject.texture())
-				.addConditionalValue("width", gameObject.width())
-				.addConditionalValue("height", gameObject.height())
-				.addConditionalValue("collidable", gameObject.collidable());
-	}
-
-	public DeleteSentence addConditionalValue(String paramName, Object value) {
-		addParam(paramName, value);
-		return this;
+		return (DeleteSentence) new DeleteSentence()
+				.addParam("identifier", gameObject.id())
+				.addParam("name", gameObject.name())
+				.addParam("type", gameObject.type())
+				.addParam("texture", gameObject.texture())
+				.addParam("width", gameObject.width())
+				.addParam("height", gameObject.height())
+				.addParam("collidable", gameObject.collidable());
 	}
 
 	@Override

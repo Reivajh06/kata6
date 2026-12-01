@@ -17,8 +17,9 @@ public abstract class SqlSentence<R> {
 		this(null);
 	}
 
-	public void addParam(String paramName, Object value) {
+	public SqlSentence<R> addParam(String paramName, Object value) {
 		params.put(paramName, value);
+		return this;
 	}
 
 	public Object getParam(String paramName) {

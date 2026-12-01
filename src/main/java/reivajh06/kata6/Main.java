@@ -1,11 +1,13 @@
 package reivajh06.kata6;
 
 import reivajh06.kata6.adapters.sqlite.SqliteDatabaseClient;
-import reivajh06.kata6.adapters.sqlite.updates.DeleteSentence;
+import reivajh06.kata6.adapters.sqlite.queries.SelectSentence;
 import reivajh06.kata6.adapters.sqlite.updates.InsertSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.DatabaseClient;
+
+import java.util.List;
 
 public class Main {
 
@@ -22,9 +24,10 @@ public class Main {
 		);
 
 		InsertSentence insertSentence = InsertSentence.ofGameObject(gameObject);
-		DeleteSentence deleteSentence = DeleteSentence.ofGameObject(gameObject);
+		SelectSentence selectSentence = new SelectSentence();
 
 		//databaseClient.executeUpdate(insertSentence);
-		databaseClient.executeUpdate(deleteSentence);
+		List<GameObject> gameObjects = databaseClient.executeQuery(selectSentence);
+		System.out.println(gameObjects.size());
 	}
 }

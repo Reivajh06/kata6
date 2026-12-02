@@ -1,4 +1,4 @@
-package reivajh06.kata6.adapters.sqlite;
+package reivajh06.kata6.adapters;
 
 import java.util.HashMap;
 import java.util.Map;

@@ -1,7 +1,11 @@
 package reivajh06.kata6.adapters.sqlite;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import reivajh06.kata6.adapters.Dialect;
+import reivajh06.kata6.adapters.ResultMapper;
+import reivajh06.kata6.adapters.SqlDatabaseClient;
 import reivajh06.kata6.adapters.sqlite.queries.SelectSentence;
 import reivajh06.kata6.adapters.sqlite.updates.DeleteSentence;
 import reivajh06.kata6.adapters.sqlite.updates.InsertSentence;
@@ -13,7 +17,6 @@ import reivajh06.kata6.ports.QuerySentence;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -21,13 +24,14 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class SqliteDatabaseClientTest extends DatabaseClientContractTest {
+class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     private static final String SELECT_OBJECTS = """
             SELECT identifier, name, type, texture, width, height, collidable
@@ -37,16 +41,30 @@ class SqliteDatabaseClientTest extends DatabaseClientContractTest {
     @TempDir
     Path temporaryDirectory;
 
+    private final List<DatabaseClient> openClients = new ArrayList<>();
+
+    @AfterEach
+    void closeClients() throws Exception {
+        // The client keeps its connection open; release it so the temporary files can be deleted.
+        for (DatabaseClient client : openClients) client.close();
+    }
+
     @Override
     protected DatabaseClient clientWith(List<GameObject> objects) throws Exception {
         Path database = newDatabase();
         replaceRows(database, objects);
-        return new SqliteDatabaseClient(database.toString());
+        return connectTo(database);
+    }
+
+    private DatabaseClient connectTo(Path database) {
+        DatabaseClient client = SqlDatabaseClient.connectTo(database.toString(), Dialect.SQLITE);
+        openClients.add(client);
+        return client;
     }
 
     @Test
     void readsAndMapsRowsFromTheIncludedSqlScript() throws Exception {
-        DatabaseClient client = new SqliteDatabaseClient(newDatabase().toString());
+        DatabaseClient client = connectTo(newDatabase());
 
         List<GameObject> actual = client.executeQuery(new SelectSentence());
 
@@ -106,12 +124,10 @@ class SqliteDatabaseClientTest extends DatabaseClientContractTest {
     }
 
     @Test
-    void reportsARenamedDatabaseThroughTheReadingPort() throws Exception {
-        Path database = newDatabase();
-        DatabaseClient client = new SqliteDatabaseClient(database.toString());
-        Files.move(database, temporaryDirectory.resolve("renamed.db"));
+    void reportsAMissingSchemaThroughTheReadingPort() {
+        // SQLite creates an empty file on connection, but the missing schema must still be reported.
+        DatabaseClient client = connectTo(temporaryDirectory.resolve("without-schema.db"));
 
-        // SQLite can recreate the file, but the missing schema must still be reported.
         RuntimeException failure = assertThrows(RuntimeException.class, client::gameObjects);
 
         assertInstanceOf(SQLException.class, failure.getCause());
@@ -120,10 +136,9 @@ class SqliteDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void preservesTheSqlCauseWhenTheConnectionCannotBeOpened() {
         Path database = temporaryDirectory.resolve("missing-directory").resolve("objects.db");
-        DatabaseClient client = new SqliteDatabaseClient(database.toString());
 
-        RuntimeException failure = assertThrows(RuntimeException.class,
-                () -> client.executeQuery(selectObjects("", List.of())));
+        // The client opens its connection eagerly, so the failure surfaces when connecting.
+        RuntimeException failure = assertThrows(RuntimeException.class, () -> connectTo(database));
 
         assertInstanceOf(SQLException.class, failure.getCause());
         assertNotNull(failure.getMessage());
@@ -146,7 +161,7 @@ class SqliteDatabaseClientTest extends DatabaseClientContractTest {
     void releasesReadResourcesBeforeReturningMappedObjects() throws Exception {
         Path database = newDatabase();
         replaceRows(database, OBJECTS);
-        DatabaseClient client = new SqliteDatabaseClient(database.toString());
+        DatabaseClient client = connectTo(database);
 
         List<GameObject> actual = client.executeQuery(selectObjects("", List.of()));
 
@@ -157,7 +172,7 @@ class SqliteDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void releasesResourcesAndPreservesTheCauseWhenMappingFails() throws Exception {
         Path database = newDatabase();
-        DatabaseClient client = new SqliteDatabaseClient(database.toString());
+        DatabaseClient client = connectTo(database);
         SQLException mappingFailure = new SQLException("Cannot map this row");
         QuerySentence<GameObject> query = new MappedQuery<>(SELECT_OBJECTS, List.of(), row -> {
             throw mappingFailure;
@@ -179,7 +194,6 @@ class SqliteDatabaseClientTest extends DatabaseClientContractTest {
 
         client.executeUpdate(InsertSentence.ofGameObject(object));
 
-        // The adapter opens a new connection for this read, verifying persistence too.
         assertEquals(List.of(object), client.executeQuery(selectObjects(
                 "WHERE identifier = ?", List.of(object.id()))));
         assertEquals(OBJECTS.size() + 1,
@@ -274,7 +288,7 @@ class SqliteDatabaseClientTest extends DatabaseClientContractTest {
 
     private static QuerySentence<GameObject> selectObjects(String filter, List<?> parameters) {
         return new MappedQuery<>(SELECT_OBJECTS + filter + " ORDER BY identifier",
-                parameters, SqliteDatabaseClientTest::mapGameObject);
+                parameters, SqlDatabaseClientTest::mapGameObject);
     }
 
     private static GameObject mapGameObject(ResultSet row) throws SQLException {

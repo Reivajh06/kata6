@@ -1,7 +1,7 @@
 package reivajh06.kata6.adapters.sqlite.queries;
 
-import reivajh06.kata6.adapters.sqlite.ResultMapper;
-import reivajh06.kata6.adapters.sqlite.SqlSentence;
+import reivajh06.kata6.adapters.ResultMapper;
+import reivajh06.kata6.adapters.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.QuerySentence;

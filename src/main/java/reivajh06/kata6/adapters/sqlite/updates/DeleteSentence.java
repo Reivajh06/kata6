@@ -1,6 +1,6 @@
 package reivajh06.kata6.adapters.sqlite.updates;
 
-import reivajh06.kata6.adapters.sqlite.SqlSentence;
+import reivajh06.kata6.adapters.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.ports.Sentence;
 

@@ -4,7 +4,7 @@ import reivajh06.kata6.domain.model.GameObject;
 
 import java.util.List;
 
-public interface DatabaseClient {
+public interface DatabaseClient extends AutoCloseable {
 
 	List<GameObject> gameObjects();
 

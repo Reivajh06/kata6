@@ -1,6 +1,4 @@
 package reivajh06.kata6.ports;
 
-public interface NonRelationalUpdate {
-
-
+public non-sealed interface NonRelationalUpdate extends NonRelationalSentence {
 }

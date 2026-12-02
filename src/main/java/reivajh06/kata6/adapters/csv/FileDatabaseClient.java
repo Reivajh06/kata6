@@ -8,16 +8,18 @@ import reivajh06.kata6.ports.NonRelationalUpdate;
 import java.io.File;
 import java.util.List;
 
-public class CsvDatabaseClient implements DatabaseClient<NonRelationalUpdate, NonRelationalQuery> {
+public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, NonRelationalQuery> {
 
-	public static CsvDatabaseClient from(String filepath) {
-		return new CsvDatabaseClient(filepath);
+	public static FileDatabaseClient from(String filepath, String delimiter) {
+		return new FileDatabaseClient(filepath, delimiter);
 	}
 
 	private final File source;
+	private final String delimiter;
 
-	private CsvDatabaseClient(String filepath) {
+	private FileDatabaseClient(String filepath, String delimiter) {
 		this.source = new File(filepath);
+		this.delimiter = delimiter;
 	}
 
 	@Override

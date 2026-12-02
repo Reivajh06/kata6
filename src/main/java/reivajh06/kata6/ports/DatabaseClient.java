@@ -4,11 +4,12 @@ import reivajh06.kata6.domain.model.GameObject;
 
 import java.util.List;
 
-public interface DatabaseClient extends AutoCloseable {
+public interface DatabaseClient<U, Q> extends AutoCloseable {
 
 	List<GameObject> gameObjects();
 
-	void executeUpdate(Sentence updateSentence);
+	void executeUpdate(U update);
 
-	<R> List<R> executeQuery(QuerySentence<R> querySentence);
+	<R> List<R> executeQuery(Q query);
+
 }

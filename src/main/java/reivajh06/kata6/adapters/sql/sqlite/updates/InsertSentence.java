@@ -1,13 +1,13 @@
-package reivajh06.kata6.adapters.sqlite.updates;
+package reivajh06.kata6.adapters.sql.sqlite.updates;
 
-import reivajh06.kata6.adapters.SqlSentence;
+import reivajh06.kata6.adapters.sql.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
-import reivajh06.kata6.ports.Sentence;
+import reivajh06.kata6.ports.RelationalUpdate;
 
 import java.util.List;
 
-public class InsertSentence extends SqlSentence<Void> implements Sentence {
+public class InsertSentence extends SqlSentence<Void> implements RelationalUpdate {
 
 	public static InsertSentence ofGameObject(GameObject gameObject) {
 		return new InsertSentence()

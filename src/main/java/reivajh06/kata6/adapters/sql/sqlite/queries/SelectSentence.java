@@ -1,16 +1,16 @@
-package reivajh06.kata6.adapters.sqlite.queries;
+package reivajh06.kata6.adapters.sql.sqlite.queries;
 
-import reivajh06.kata6.adapters.ResultMapper;
-import reivajh06.kata6.adapters.SqlSentence;
+import reivajh06.kata6.adapters.sql.ResultMapper;
+import reivajh06.kata6.adapters.sql.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
-import reivajh06.kata6.ports.QuerySentence;
+import reivajh06.kata6.ports.RelationalQuery;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class SelectSentence extends SqlSentence<GameObject> implements QuerySentence<GameObject> {
+public class SelectSentence extends SqlSentence<GameObject> implements RelationalQuery{
 
 	@Override
 	public ResultMapper<GameObject> mapper() {

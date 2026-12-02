@@ -1,14 +1,14 @@
-package reivajh06.kata6.adapters.sqlite.updates;
+package reivajh06.kata6.adapters.sql.sqlite.updates;
 
-import reivajh06.kata6.adapters.SqlSentence;
+import reivajh06.kata6.adapters.sql.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
-import reivajh06.kata6.ports.Sentence;
+import reivajh06.kata6.ports.RelationalUpdate;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class DeleteSentence extends SqlSentence<Void> implements Sentence {
+public class DeleteSentence extends SqlSentence<Void> implements RelationalUpdate {
 
 	public static DeleteSentence ofGameObject(GameObject gameObject) {
 		return (DeleteSentence) new DeleteSentence()

@@ -1,4 +1,4 @@
-package reivajh06.kata6.adapters;
+package reivajh06.kata6.adapters.sql;
 
 public enum GameObjectColumns {
 

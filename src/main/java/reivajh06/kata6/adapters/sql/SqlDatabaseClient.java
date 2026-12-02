@@ -1,16 +1,14 @@
-package reivajh06.kata6.adapters;
+package reivajh06.kata6.adapters.sql;
 
-import reivajh06.kata6.adapters.sqlite.queries.SelectSentence;
+import reivajh06.kata6.adapters.sql.sqlite.queries.SelectSentence;
 import reivajh06.kata6.domain.model.GameObject;
-import reivajh06.kata6.ports.DatabaseClient;
-import reivajh06.kata6.ports.QuerySentence;
-import reivajh06.kata6.ports.Sentence;
+import reivajh06.kata6.ports.*;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SqlDatabaseClient implements DatabaseClient {
+public class SqlDatabaseClient implements DatabaseClient<RelationalUpdate, RelationalQuery> {
 
 	public static SqlDatabaseClient connectTo(String databasePath, Dialect tag) {
 		return new SqlDatabaseClient(databasePath, tag);
@@ -54,16 +52,16 @@ public class SqlDatabaseClient implements DatabaseClient {
 	}
 
 	@Override
-	public void executeUpdate(Sentence updateSentence) {
-		execute(updateSentence);
+	public void executeUpdate(RelationalUpdate update) {
+		execute(update);
 	}
 
 	@Override
-	public <R> List<R> executeQuery(QuerySentence<R> querySentence) {
-		return execute(querySentence);
+	public <R> List<R> executeQuery(RelationalQuery query) {
+		return execute(query);
 	}
 
-	private <R> List<R> execute(Sentence sentence) {
+	private <R> List<R> execute(RelationalSentence sentence) {
 		try(Statement statement = createStatement(sentence, connection)) {
 
 			if(statement instanceof PreparedStatement) ((PreparedStatement) statement).execute();
@@ -71,8 +69,8 @@ public class SqlDatabaseClient implements DatabaseClient {
 
 			if(onAutocommit) connection.commit();
 
-			return sentence instanceof QuerySentence ?
-					getStatementResult((QuerySentence<R>) sentence, statement)
+			return sentence instanceof RelationalQuery ?
+					getStatementResult((RelationalQuery) sentence, statement)
 					: null;
 
 		} catch (SQLException e) {
@@ -81,18 +79,18 @@ public class SqlDatabaseClient implements DatabaseClient {
 	}
 
 
-	private static <R> List<R> getStatementResult(QuerySentence<R> sentence, Statement statement) throws SQLException {
+	private <R> List<R> getStatementResult(RelationalQuery sentence, Statement statement) throws SQLException {
 		try(ResultSet resultsPointer = statement.getResultSet()) {
 			List<R> resultsList = new ArrayList<>();
 
 			while(resultsPointer != null && resultsPointer.next()) {
-				resultsList.add(sentence.mapper().map(resultsPointer));
+				resultsList.add((R) sentence.mapper().map(resultsPointer));
 			}
 			return resultsList;
 		}
 	}
 
-	private <R> Statement createStatement(Sentence sentence, Connection connection) throws SQLException {
+	private <R> Statement createStatement(RelationalSentence sentence, Connection connection) throws SQLException {
 		if(sentence.params().isEmpty()) return connection.createStatement();
 
 		PreparedStatement statement = connection.prepareStatement(sentence.content());

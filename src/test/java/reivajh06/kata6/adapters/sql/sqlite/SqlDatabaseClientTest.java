@@ -1,19 +1,20 @@
-package reivajh06.kata6.adapters.sqlite;
+package reivajh06.kata6.adapters.sql.sqlite;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import reivajh06.kata6.adapters.Dialect;
-import reivajh06.kata6.adapters.ResultMapper;
-import reivajh06.kata6.adapters.SqlDatabaseClient;
-import reivajh06.kata6.adapters.sqlite.queries.SelectSentence;
-import reivajh06.kata6.adapters.sqlite.updates.DeleteSentence;
-import reivajh06.kata6.adapters.sqlite.updates.InsertSentence;
+import reivajh06.kata6.adapters.sql.Dialect;
+import reivajh06.kata6.adapters.sql.ResultMapper;
+import reivajh06.kata6.adapters.sql.SqlDatabaseClient;
+import reivajh06.kata6.adapters.sql.sqlite.queries.SelectSentence;
+import reivajh06.kata6.adapters.sql.sqlite.updates.DeleteSentence;
+import reivajh06.kata6.adapters.sql.sqlite.updates.InsertSentence;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.DatabaseClient;
 import reivajh06.kata6.ports.DatabaseClientContractTest;
-import reivajh06.kata6.ports.QuerySentence;
+import reivajh06.kata6.ports.RelationalQuery;
+import reivajh06.kata6.ports.RelationalUpdate;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -41,30 +42,31 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @TempDir
     Path temporaryDirectory;
 
-    private final List<DatabaseClient> openClients = new ArrayList<>();
+    private final List<DatabaseClient<RelationalUpdate, RelationalQuery>> openClients = new ArrayList<>();
 
     @AfterEach
     void closeClients() throws Exception {
         // The client keeps its connection open; release it so the temporary files can be deleted.
-        for (DatabaseClient client : openClients) client.close();
+        for (DatabaseClient<RelationalUpdate, RelationalQuery> client : openClients) client.close();
     }
 
     @Override
-    protected DatabaseClient clientWith(List<GameObject> objects) throws Exception {
+    protected DatabaseClient<RelationalUpdate, RelationalQuery> clientWith(List<GameObject> objects) throws Exception {
         Path database = newDatabase();
         replaceRows(database, objects);
         return connectTo(database);
     }
 
-    private DatabaseClient connectTo(Path database) {
-        DatabaseClient client = SqlDatabaseClient.connectTo(database.toString(), Dialect.SQLITE);
+    private DatabaseClient<RelationalUpdate, RelationalQuery> connectTo(Path database) {
+        DatabaseClient<RelationalUpdate, RelationalQuery> client =
+                SqlDatabaseClient.connectTo(database.toString(), Dialect.SQLITE);
         openClients.add(client);
         return client;
     }
 
     @Test
     void readsAndMapsRowsFromTheIncludedSqlScript() throws Exception {
-        DatabaseClient client = connectTo(newDatabase());
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = connectTo(newDatabase());
 
         List<GameObject> actual = client.executeQuery(new SelectSentence());
 
@@ -75,7 +77,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void selectSentenceMapsEveryDomainField() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
 
         for (GameObject expected : OBJECTS) {
             SelectSentence query = new SelectSentence();
@@ -87,14 +89,14 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void selectSentenceReturnsAnEmptyListForAnEmptyTableWithoutFilters() throws Exception {
-        DatabaseClient client = clientWith(List.of());
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(List.of());
 
         assertTrue(client.executeQuery(new SelectSentence()).isEmpty());
     }
 
     @Test
     void appliesMultipleBoundQueryParameters() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
         SelectSentence query = new SelectSentence();
         query.addParam("type", "ENEMY");
         query.addParam("collidable", 1);
@@ -106,7 +108,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void returnsNoRowsWhenAFilterDoesNotMatch() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
         SelectSentence query = new SelectSentence();
         query.addParam("identifier", "missing_identifier");
 
@@ -115,7 +117,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void treatsSqlInsideAQueryParameterAsData() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
         SelectSentence query = new SelectSentence();
         query.addParam("type", "ENEMY' OR 1=1 --");
 
@@ -126,7 +128,8 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void reportsAMissingSchemaThroughTheReadingPort() {
         // SQLite creates an empty file on connection, but the missing schema must still be reported.
-        DatabaseClient client = connectTo(temporaryDirectory.resolve("without-schema.db"));
+        DatabaseClient<RelationalUpdate, RelationalQuery> client =
+                connectTo(temporaryDirectory.resolve("without-schema.db"));
 
         RuntimeException failure = assertThrows(RuntimeException.class, client::gameObjects);
 
@@ -147,8 +150,8 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void reportsAnInvalidQueryInsteadOfReturningAnEmptyList() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
-        QuerySentence<Integer> query = new MappedQuery<>(
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        RelationalQuery query = new MappedQuery<Integer>(
                 "SELECT COUNT(*) FROM missing_table", List.of(), row -> row.getInt(1));
 
         RuntimeException failure = assertThrows(RuntimeException.class,
@@ -161,7 +164,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     void releasesReadResourcesBeforeReturningMappedObjects() throws Exception {
         Path database = newDatabase();
         replaceRows(database, OBJECTS);
-        DatabaseClient client = connectTo(database);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = connectTo(database);
 
         List<GameObject> actual = client.executeQuery(selectObjects("", List.of()));
 
@@ -172,9 +175,9 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void releasesResourcesAndPreservesTheCauseWhenMappingFails() throws Exception {
         Path database = newDatabase();
-        DatabaseClient client = connectTo(database);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = connectTo(database);
         SQLException mappingFailure = new SQLException("Cannot map this row");
-        QuerySentence<GameObject> query = new MappedQuery<>(SELECT_OBJECTS, List.of(), row -> {
+        RelationalQuery query = new MappedQuery<GameObject>(SELECT_OBJECTS, List.of(), row -> {
             throw mappingFailure;
         });
 
@@ -187,7 +190,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void persistsAnInsertAndKeepsQuotedSqlTextAsData() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
         GameObject object = new GameObject("quoted_item",
                 "O'Brien'); DROP TABLE game_objects; --", GameObjectType.ITEM,
                 "sprites/quoted.png", 12.5, 16.25, false);
@@ -202,7 +205,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void deletesEveryRowMatchingAllConditionsAndPreservesTheOthers() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
         DeleteSentence deletion = new DeleteSentence();
         deletion.addParam("type", "ENEMY");
         deletion.addParam("collidable", 1);
@@ -216,7 +219,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void preservesRowsWhenNoDeleteConditionMatches() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
         DeleteSentence deletion = new DeleteSentence();
         deletion.addParam("identifier", "missing_identifier");
 
@@ -227,7 +230,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void treatsSqlInsideADeleteValueAsData() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
         DeleteSentence deletion = new DeleteSentence();
         deletion.addParam("name", "' OR 1=1 --");
 
@@ -238,7 +241,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void deletesAGameObjectUsingTheSameStoredRepresentationsAsInsertion() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
 
         client.executeUpdate(DeleteSentence.ofGameObject(OBJECTS.getFirst()));
 
@@ -286,7 +289,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
         }
     }
 
-    private static QuerySentence<GameObject> selectObjects(String filter, List<?> parameters) {
+    private static RelationalQuery selectObjects(String filter, List<?> parameters) {
         return new MappedQuery<>(SELECT_OBJECTS + filter + " ORDER BY identifier",
                 parameters, SqlDatabaseClientTest::mapGameObject);
     }
@@ -311,7 +314,14 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
         }
     }
 
-    private record MappedQuery<R>(String content, List<?> params, ResultMapper<R> mapper)
-            implements QuerySentence<R> {
+    private record MappedQuery<T>(String content, List<?> params, ResultMapper<T> rowMapper)
+            implements RelationalQuery {
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <R> ResultMapper<R> mapper() {
+            // The production contract lets the caller select R independently of the stored mapper.
+            return (ResultMapper<R>) rowMapper;
+        }
     }
 }

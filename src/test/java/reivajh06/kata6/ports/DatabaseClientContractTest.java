@@ -27,11 +27,11 @@ public abstract class DatabaseClientContractTest {
                     "sprites/potion.png", 8, 12, true)
     );
 
-    protected abstract DatabaseClient clientWith(List<GameObject> objects) throws Exception;
+    protected abstract DatabaseClient<?, ?> clientWith(List<GameObject> objects) throws Exception;
 
     @Test
     protected void readsAllDomainFieldsThroughTheCommonPort() throws Exception {
-        DatabaseClient client = clientWith(OBJECTS);
+        DatabaseClient<?, ?> client = clientWith(OBJECTS);
 
         List<GameObject> actual = client.gameObjects();
 
@@ -42,7 +42,7 @@ public abstract class DatabaseClientContractTest {
 
     @Test
     protected void returnsAnEmptyListForAnExistingEmptyStore() throws Exception {
-        DatabaseClient client = clientWith(List.of());
+        DatabaseClient<?, ?> client = clientWith(List.of());
 
         assertTrue(client.gameObjects().isEmpty());
     }

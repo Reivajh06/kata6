@@ -37,6 +37,8 @@ A Java application that reads the same game objects from SQLite and from two del
 
 This first repetition implements a Java application that reads game objects from **SQLite** and from **two local file databases**. Its objective is to replace the persistence mechanism while keeping the domain model and the application's reading contract stable.
 
+**First-repetition milestone:** [`99b0a89`](https://github.com/Reivajh06/kata6/commit/99b0a89628d6c3c0b94dc33c3aa61a2a9e0d3036) (`Fixed insertion and delete file sentences`), the `develop` snapshot selected on **3 December 2026**, tagged [`repetition-1`](https://github.com/Reivajh06/kata6/tree/repetition-1). `master` includes this implementation and the milestone documentation.
+
 `Main` reads the three databases through the `DatabaseClient` port, prints their object counts, and compares their contents. It then demonstrates file insertion, filtered selection, deletion, reopening, and a missing-file error using temporary sample files. The same `GameObject` model represents an object regardless of its storage format.
 
 The exercise focuses on:
@@ -114,7 +116,7 @@ identifier;name;type;texture;width;height;collidable
 For example, the CSV contains:
 
 ```text
-enemy_slime;Green Slime;ENEMY;sprites/enemies/slime.png;32.0;32.0;true
+weapon_wooden_sword;Wooden Sword;WEAPON;sprites/weapons/wooden_sword.png;16.0;32.0;false
 ```
 
 | | SQLite | CSV | Text |
@@ -152,7 +154,7 @@ CSV sample after reopening: [demo_potion]
 
 The text sample prints the same identifiers with a `Text` prefix. A final missing-file sample catches `FileClientException` and prints its message. All sample files are created in a temporary directory and removed afterward; the bundled CSV, text, and SQLite data remain unchanged.
 
-Insertion is demonstrated into an empty file because preserving existing rows during insertion currently has a known regression. The current samples use a single deletion condition; the expanded tests expose the multiple-condition deletion discrepancy described in [Current scope and limitations](#current-scope-and-limitations).
+The samples start from empty files to keep their results independent of the bundled snapshots. In the first-repetition milestone, insertion preserves existing objects, and deletion removes only objects matching every configured condition. Both behaviors are covered by the file test suites; the samples use a single deletion condition for readability.
 
 <details>
 <summary><b>Recreating the SQLite database from the script</b></summary>
@@ -302,7 +304,7 @@ database.executeUpdate(new FileDelete()
 | `valueLessThan(mapper, value, inclusive)` | Property is below the bound, including equality when `inclusive` is `true` |
 | `valueGreaterThan(mapper, value, inclusive)` | Property is above the bound, including equality when `inclusive` is `true` |
 
-Use a value matching the property's Java type: for example, `GameObjectType.ENEMY`, `true`, or `32.0` for a `double` dimension. `FileSelect` requires every added condition to match (`AND`), and selecting without conditions returns every object. The tests specify the same `AND` semantics for deletion, but the current `FileDelete` implementation instead removes objects matching any condition. A deletion without conditions currently leaves the contents unchanged.
+Use a value matching the property's Java type: for example, `GameObjectType.ENEMY`, `true`, or `32.0` for a `double` dimension. `FileSelect` and `FileDelete` require every added condition to match (`AND`). Selecting without conditions returns every object, while deleting without conditions leaves the contents unchanged. `FileInsert` adds its new objects to the current contents and returns the complete collection for persistence.
 
 Readers and writers are scoped to their operations, so `FileDatabaseClient.close()` has no persistent resource to close. Opening a client does not truncate its file.
 
@@ -344,7 +346,6 @@ src/
 │   │       │   ├── SqlDatabaseClient.java
 │   │       │   ├── SqlSentence.java
 │   │       │   ├── ResultMapper.java
-│   │       │   ├── GameObjectColumns.java
 │   │       │   ├── Dialect.java
 │   │       │   └── sqlite/
 │   │       │       ├── queries/SqlSelect.java
@@ -391,7 +392,7 @@ The tests and `Main` examples were updated on **3 December 2026**. **They have n
 | `FileDatabaseClientTest` | CSV reading, parsing errors, insertion preservation, filtered queries, comparison boundaries, deletion persistence, multiple-condition semantics, empty files, and failure handling |
 | `TextDatabaseClientTest` | The same file checks using the `:` delimiter, including the inherited parameterized condition cases |
 
-Run the current suite with `mvn test`. Static review identifies two expected regression areas: insertions into nonempty files discard existing rows, and multiple deletion conditions use different matching semantics from selection. The tests retain the intended behavior instead of asserting these defects as correct.
+Run the current suite with `mvn test`. Commit [`99b0a89`](https://github.com/Reivajh06/kata6/commit/99b0a89628d6c3c0b94dc33c3aa61a2a9e0d3036) fixes the earlier insertion-preservation and combined-deletion-condition regressions. It also removes the resource test's assumption that a particular slime object must exist in every supplied file. These changes have been inspected statically; no new passing-test result is claimed here.
 
 - **Shared contract:** `DatabaseClientContractTest` defines checks for reading every domain field and reading an empty store. The SQLite and both file suites inherit them, so every adapter is checked against the same domain fixtures. `TextDatabaseClientTest` reuses the file suite and only changes its delimiter.
 - **Isolation:** SQLite test databases are created from the included SQL script. File update and query tests use temporary files, verify survivors and existing records, and reopen the database to check persistence.
@@ -428,7 +429,9 @@ The automated SQLite tests cover a database in a nonexistent parent directory, a
 
 ## Repetition history
 
-This README documents **repetition 1**. Its development can be followed through these key commits:
+This README documents **repetition 1**, whose implementation snapshot is [`99b0a89`](https://github.com/Reivajh06/kata6/commit/99b0a89628d6c3c0b94dc33c3aa61a2a9e0d3036) on `develop`, marked by the annotated tag [`repetition-1`](https://github.com/Reivajh06/kata6/tree/repetition-1). The tag points to the implementation commit, independently of later README-only updates on `master`.
+
+Its development can be followed through these key commits:
 
 | Commit | First-repetition milestone |
 | --- | --- |
@@ -438,14 +441,16 @@ This README documents **repetition 1**. Its development can be followed through 
 | `08996f4` | Added both file databases to demonstrate delimiter configuration |
 | `ffb5d85` | Added file adapter tests and the three-database comparison in `Main` |
 | `d1aba74` | Added domain predicates and file selection |
+| `429c189` | Added file deletion, query execution, expanded tests, and isolated file samples |
+| [`99b0a89`](https://github.com/Reivajh06/kata6/commit/99b0a89628d6c3c0b94dc33c3aa61a2a9e0d3036) | **First-repetition milestone:** fixed file insertion and deletion semantics and updated the resource test |
 
-The current working changes add deletion coverage and isolated CSV/text examples. They have not yet been verified by a test run.
+The first-repetition snapshot includes SQLite and delimited-file reading, row mapping, the shared output port, file conditions, update operations, demonstration samples, and automated test coverage. Test execution status is documented separately in [Verification and tests](#verification-and-tests).
 
 These commits describe the progression of a single repetition; they are not separate repetitions.
 
 | Repetition | Status |
 | :-: | --- |
-| 1 | Core reading implemented; latest file-operation changes awaiting verification |
+| 1 | ✅ Implementation marked at `99b0a89` · tag [`repetition-1`](https://github.com/Reivajh06/kata6/tree/repetition-1) |
 | 2 | ⏳ Pending |
 | 3 | ⏳ Pending |
 
@@ -460,14 +465,12 @@ These commits describe the progression of a single repetition; they are not sepa
 | --- | --- |
 | SQLite reading, insert, delete | ✅ Implemented |
 | Delimited file reading and filtered selection | Implemented; expanded query tests not run |
-| File deletion and replacement writes | Implemented; combined-condition behavior needs correction |
+| File deletion and replacement writes | Implemented with combined `AND` conditions |
 | File insertion into an empty store | Implemented |
-| File insertion preserving existing rows | Regression exposed by the insertion tests |
+| File insertion preserving existing rows | Fixed in the first-repetition milestone; covered by tests |
 | Other SQL engines and file formats | 💡 Possible extensions |
 
 - **Simple parsing:** the file parser handles the supplied delimiter-separated records. It does not implement CSV quoting or escaped delimiters, and `String.split()` interprets the delimiter as a regular expression.
-- **Insertion regression:** the file writer now replaces the complete file, but `FileInsert.operate()` still returns only the new objects. Existing objects are therefore discarded when inserting into a nonempty file. The intended update contract is to return the complete new contents.
-- **Deletion conditions:** `FileDelete` retains objects matching none of the conditions, so it removes an object matching any condition (`OR`). `FileSelect` requires all conditions (`AND`). The new combined-condition deletion test expects consistent `AND` behavior and exposes the discrepancy.
 - **Whole-file writes:** updates replace the file directly; there is no atomic replacement or concurrent-update coordination.
 - **Port coupling:** the domain is independent of storage, but the query contracts, including `NonRelationalQuery`, still reference `adapters.sql.ResultMapper`. This SQL-related coupling in the port layer could be removed in a future refinement.
 - **Autocommit flag:** `enableAutocommit()` and `disableAutocommit()` only toggle an internal flag; they do not call JDBC's `Connection.setAutoCommit()`. When the flag is enabled, the client calls `connection.commit()` after each statement, which the SQLite driver rejects while the connection is in its default auto-commit mode. The demonstrated reads and tests leave the flag disabled.

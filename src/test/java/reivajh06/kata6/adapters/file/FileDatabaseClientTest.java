@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -57,15 +58,17 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	void readsTheIncludedDatabase() throws Exception {
 		Path database = Path.of("src/main/resources", delimiter().equals(";") ? "file_database.csv" : "file_database.text");
 		byte[] originalContent = Files.readAllBytes(database);
+		List<String> expectedIdentifiers = Files.readAllLines(database).stream()
+				.filter(line -> !line.isEmpty())
+				.map(line -> line.split(Pattern.quote(delimiter()), 2)[0])
+				.toList();
 
 		try(FileDatabaseClient client = FileDatabaseClient.from(database.toString(), delimiter())) {
 			List<GameObject> gameObjects = client.gameObjects();
 
-			assertFalse(gameObjects.isEmpty());
-			assertTrue(gameObjects.contains(new GameObject(
-					"enemy_slime", "Green Slime", GameObjectType.ENEMY,
-					"sprites/enemies/slime.png", 32, 32, true
-			)));
+			assertFalse(expectedIdentifiers.isEmpty(), "The included database must contain records");
+			assertEquals(expectedIdentifiers, gameObjects.stream().map(GameObject::id).toList(),
+					"Every included record must be read in file order, including repeated identifiers");
 		}
 
 		assertArrayEquals(originalContent, Files.readAllBytes(database));

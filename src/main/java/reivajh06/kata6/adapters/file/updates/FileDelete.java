@@ -29,7 +29,9 @@ public class FileDelete implements NonRelationalUpdate {
 	}
 
 	private boolean notMatches(GameObject gameObject) {
-		return conditions.stream().noneMatch(c -> c.isValid(gameObject));
+		if(conditions.isEmpty()) return true;
+
+		return !conditions.stream().allMatch(c -> c.isValid(gameObject));
 	}
 
 	@Override

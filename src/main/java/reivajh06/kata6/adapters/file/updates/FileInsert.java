@@ -25,7 +25,8 @@ public class FileInsert implements NonRelationalUpdate {
 
     @Override
     public List<GameObject> operate(List<GameObject> currentContent) {
-        return gameObjects;
+        currentContent.addAll(gameObjects);
+        return currentContent;
     }
 
     @Override

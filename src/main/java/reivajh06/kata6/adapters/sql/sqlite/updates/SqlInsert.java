@@ -7,10 +7,10 @@ import reivajh06.kata6.ports.RelationalUpdate;
 
 import java.util.List;
 
-public class InsertSentence extends SqlSentence<Void> implements RelationalUpdate {
+public class SqlInsert extends SqlSentence<Void> implements RelationalUpdate {
 
-	public static InsertSentence ofGameObject(GameObject gameObject) {
-		return new InsertSentence()
+	public static SqlInsert ofGameObject(GameObject gameObject) {
+		return new SqlInsert()
 				.identifier(gameObject.id())
 				.name(gameObject.name())
 				.type(gameObject.type())
@@ -20,37 +20,37 @@ public class InsertSentence extends SqlSentence<Void> implements RelationalUpdat
 				.collidable(gameObject.collidable());
 	}
 
-	public InsertSentence identifier(String identifier) {
+	public SqlInsert identifier(String identifier) {
 		addParam("identifier", identifier);
 		return this;
 	}
 
-	public InsertSentence name(String name) {
+	public SqlInsert name(String name) {
 		addParam("name", name);
 		return this;
 	}
 
-	public InsertSentence type(GameObjectType type) {
+	public SqlInsert type(GameObjectType type) {
 		addParam("type", type.name());
 		return this;
 	}
 
-	public InsertSentence texture(String texture) {
+	public SqlInsert texture(String texture) {
 		addParam("texture", texture);
 		return this;
 	}
 
-	public InsertSentence width(double width) {
+	public SqlInsert width(double width) {
 		addParam("width", width);
 		return this;
 	}
 
-	public InsertSentence height(double height) {
+	public SqlInsert height(double height) {
 		addParam("height", height);
 		return this;
 	}
 
-	public InsertSentence collidable(boolean isCollidable) {
+	public SqlInsert collidable(boolean isCollidable) {
 		addParam("collidable", isCollidable ? 1 : 0);
 		return this;
 	}

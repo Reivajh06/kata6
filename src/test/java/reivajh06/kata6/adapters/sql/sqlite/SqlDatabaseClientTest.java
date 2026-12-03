@@ -6,9 +6,9 @@ import org.junit.jupiter.api.io.TempDir;
 import reivajh06.kata6.adapters.sql.Dialect;
 import reivajh06.kata6.adapters.sql.ResultMapper;
 import reivajh06.kata6.adapters.sql.SqlDatabaseClient;
-import reivajh06.kata6.adapters.sql.sqlite.queries.SelectSentence;
-import reivajh06.kata6.adapters.sql.sqlite.updates.DeleteSentence;
-import reivajh06.kata6.adapters.sql.sqlite.updates.InsertSentence;
+import reivajh06.kata6.adapters.sql.sqlite.queries.SqlSelect;
+import reivajh06.kata6.adapters.sql.sqlite.updates.SqlDelete;
+import reivajh06.kata6.adapters.sql.sqlite.updates.SqlInsert;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.DatabaseClient;
@@ -68,7 +68,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     void readsAndMapsRowsFromTheIncludedSqlScript() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = connectTo(newDatabase());
 
-        List<GameObject> actual = client.executeQuery(new SelectSentence());
+        List<GameObject> actual = client.executeQuery(new SqlSelect());
 
         assertFalse(actual.isEmpty());
         assertTrue(actual.contains(new GameObject("enemy_slime", "Green Slime",
@@ -80,7 +80,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
 
         for (GameObject expected : OBJECTS) {
-            SelectSentence query = new SelectSentence();
+            SqlSelect query = new SqlSelect();
             query.addParam("identifier", expected.id());
 
             assertEquals(List.of(expected), client.executeQuery(query));
@@ -91,13 +91,13 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     void selectSentenceReturnsAnEmptyListForAnEmptyTableWithoutFilters() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(List.of());
 
-        assertTrue(client.executeQuery(new SelectSentence()).isEmpty());
+        assertTrue(client.executeQuery(new SqlSelect()).isEmpty());
     }
 
     @Test
     void appliesMultipleBoundQueryParameters() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
-        SelectSentence query = new SelectSentence();
+        SqlSelect query = new SqlSelect();
         query.addParam("type", "ENEMY");
         query.addParam("collidable", 1);
 
@@ -109,7 +109,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void returnsNoRowsWhenAFilterDoesNotMatch() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
-        SelectSentence query = new SelectSentence();
+        SqlSelect query = new SqlSelect();
         query.addParam("identifier", "missing_identifier");
 
         assertTrue(client.executeQuery(query).isEmpty());
@@ -118,7 +118,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void treatsSqlInsideAQueryParameterAsData() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
-        SelectSentence query = new SelectSentence();
+        SqlSelect query = new SqlSelect();
         query.addParam("type", "ENEMY' OR 1=1 --");
 
         assertTrue(client.executeQuery(query).isEmpty());
@@ -195,7 +195,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
                 "O'Brien'); DROP TABLE game_objects; --", GameObjectType.ITEM,
                 "sprites/quoted.png", 12.5, 16.25, false);
 
-        client.executeUpdate(InsertSentence.ofGameObject(object));
+        client.executeUpdate(SqlInsert.ofGameObject(object));
 
         assertEquals(List.of(object), client.executeQuery(selectObjects(
                 "WHERE identifier = ?", List.of(object.id()))));
@@ -206,7 +206,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void deletesEveryRowMatchingAllConditionsAndPreservesTheOthers() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
-        DeleteSentence deletion = new DeleteSentence();
+        SqlDelete deletion = new SqlDelete();
         deletion.addParam("type", "ENEMY");
         deletion.addParam("collidable", 1);
 
@@ -220,7 +220,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void preservesRowsWhenNoDeleteConditionMatches() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
-        DeleteSentence deletion = new DeleteSentence();
+        SqlDelete deletion = new SqlDelete();
         deletion.addParam("identifier", "missing_identifier");
 
         client.executeUpdate(deletion);
@@ -231,7 +231,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void treatsSqlInsideADeleteValueAsData() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
-        DeleteSentence deletion = new DeleteSentence();
+        SqlDelete deletion = new SqlDelete();
         deletion.addParam("name", "' OR 1=1 --");
 
         client.executeUpdate(deletion);
@@ -243,7 +243,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     void deletesAGameObjectUsingTheSameStoredRepresentationsAsInsertion() throws Exception {
         DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
 
-        client.executeUpdate(DeleteSentence.ofGameObject(OBJECTS.getFirst()));
+        client.executeUpdate(SqlDelete.ofGameObject(OBJECTS.getFirst()));
 
         assertRowsEqual(OBJECTS.subList(1, OBJECTS.size()),
                 client.executeQuery(selectObjects("", List.of())));

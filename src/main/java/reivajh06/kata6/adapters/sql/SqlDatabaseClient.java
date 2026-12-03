@@ -1,6 +1,6 @@
 package reivajh06.kata6.adapters.sql;
 
-import reivajh06.kata6.adapters.sql.sqlite.queries.SelectSentence;
+import reivajh06.kata6.adapters.sql.sqlite.queries.SqlSelect;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.ports.*;
 
@@ -103,7 +103,7 @@ public class SqlDatabaseClient implements DatabaseClient<RelationalUpdate, Relat
 
 	@Override
 	public List<GameObject> gameObjects() {
-		return executeQuery(new SelectSentence());
+		return executeQuery(new SqlSelect());
 	}
 
 	@Override

@@ -1,0 +1,35 @@
+package reivajh06.kata6.adapters.file.updates;
+
+import reivajh06.kata6.domain.model.GameObject;
+import reivajh06.kata6.ports.NonRelationalUpdate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class FileInsert implements NonRelationalUpdate {
+
+    private final List<GameObject> gameObjects;
+
+    public FileInsert(List<GameObject> gameObjects) {
+        this.gameObjects = gameObjects;
+    }
+
+    public FileInsert() {
+        this.gameObjects = new ArrayList<>();
+    }
+
+    public FileInsert add(GameObject gameObject) {
+        gameObjects.add(gameObject);
+        return this;
+    }
+
+    @Override
+    public List<GameObject> operate(List<GameObject> currentContent) {
+        return gameObjects;
+    }
+
+    @Override
+    public List<?> params() {
+        return List.of();
+    }
+}

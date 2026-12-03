@@ -1,24 +1,28 @@
-package reivajh06.kata6.adapters.sql.sqlite.updates;
+package reivajh06.kata6.adapters.sql.sqlite.queries;
 
+import reivajh06.kata6.adapters.sql.ResultMapper;
 import reivajh06.kata6.adapters.sql.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
-import reivajh06.kata6.ports.RelationalUpdate;
+import reivajh06.kata6.domain.model.GameObjectType;
+import reivajh06.kata6.ports.RelationalQuery;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class DeleteSentence extends SqlSentence<Void> implements RelationalUpdate {
+public class SqlSelect extends SqlSentence<GameObject> implements RelationalQuery{
 
-	public static DeleteSentence ofGameObject(GameObject gameObject) {
-		return (DeleteSentence) new DeleteSentence()
-				.addParam("identifier", gameObject.id())
-				.addParam("name", gameObject.name())
-				.addParam("type", gameObject.type())
-				.addParam("texture", gameObject.texture())
-				.addParam("width", gameObject.width())
-				.addParam("height", gameObject.height())
-				.addParam("collidable", gameObject.collidable());
+	@Override
+	public ResultMapper<GameObject> mapper() {
+		return r -> new GameObject(
+				r.getString("IDENTIFIER"),
+				r.getString("NAME"),
+				GameObjectType.valueOf(r.getString("TYPE")),
+				r.getString("TEXTURE"),
+				r.getDouble("WIDTH"),
+				r.getDouble("HEIGHT"),
+				r.getBoolean("COLLIDABLE")
+		);
 	}
 
 	@Override
@@ -42,7 +46,11 @@ public class DeleteSentence extends SqlSentence<Void> implements RelationalUpdat
 			conditionBuilder.append(paramFlattened.get(i));
 		}
 
-		return "DELETE FROM game_objects WHERE (%s)".formatted(conditionBuilder.toString());
+		return "SELECT * FROM game_objects %s".formatted(
+				!params.isEmpty() ?
+						"WHERE " + conditionBuilder
+						: ""
+		);
 	}
 
 	@Override

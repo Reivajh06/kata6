@@ -17,21 +17,16 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 
 	private final File source;
 	private final String delimiter;
-	private final FileWriter writer;
 	private final FileParser parser;
 
 	private FileDatabaseClient(String filepath, String delimiter) {
 		this.source = new File(filepath);
-
-		try {
-			writer = new FileWriter(source, true);
-
-		} catch (IOException e) {
-			throw new FileClientException("File located in %s cannot be written or modified".formatted(filepath), e);
-		}
-
 		this.delimiter = delimiter;
 		parser = new FileParser(delimiter);
+	}
+
+	public String delimiter() {
+		return delimiter;
 	}
 
 	private List<GameObject> readDatabase() {
@@ -41,7 +36,7 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 				String line = reader.readLine();
 
 				while(line != null) {
-					content.add(parser.parse(line));
+					content.add(parser.deserialize(line));
 
 					line = reader.readLine();
 				}
@@ -56,6 +51,19 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 		return content;
 	}
 
+	private void writeToDatabase(List<GameObject> gameObjects) {
+		try(BufferedWriter writer = new BufferedWriter(new FileWriter(source, true))) {
+			for(GameObject gameObject : gameObjects) {
+				writer.write(parser.serialize(gameObject));
+				writer.newLine();
+				writer.flush();
+			}
+
+		} catch (IOException e) {
+			throw new FileClientException("Error while writing to the database located in %s".formatted(source.toString()), e);
+        }
+    }
+
 	@Override
 	public List<GameObject> gameObjects() {
 		return readDatabase();
@@ -63,7 +71,9 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 
 	@Override
 	public void executeUpdate(NonRelationalUpdate update) {
-
+		List<GameObject> result = update.operate(readDatabase());
+		
+		writeToDatabase(result);
 	}
 
 	@Override
@@ -73,11 +83,5 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 
 	@Override
 	public void close() {
-		try {
-			writer.close();
-
-		} catch (IOException e) {
-			throw new FileClientException("Error while closing connection with file located in %s".formatted(source.toString()), e);
-		}
 	}
 }

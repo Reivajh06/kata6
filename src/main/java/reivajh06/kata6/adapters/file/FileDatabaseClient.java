@@ -79,7 +79,7 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 
 	@Override
 	public <R> List<R> executeQuery(NonRelationalQuery query) {
-		return List.of();
+		return (List<R>) query.operate(readDatabase());
 	}
 
 	@Override

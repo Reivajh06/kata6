@@ -1,10 +1,15 @@
 package reivajh06.kata6;
 
+import reivajh06.kata6.adapters.file.Condition;
 import reivajh06.kata6.adapters.file.FileDatabaseClient;
+import reivajh06.kata6.adapters.file.queries.FileSelect;
 import reivajh06.kata6.adapters.sql.Dialect;
 import reivajh06.kata6.adapters.sql.SqlDatabaseClient;
 import reivajh06.kata6.domain.model.GameObject;
+import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.DatabaseClient;
+import reivajh06.kata6.ports.NonRelationalQuery;
+import reivajh06.kata6.ports.NonRelationalUpdate;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -36,6 +41,10 @@ public class Main {
 			System.out.println("SQLite and CSV match: %s".formatted(compare(sqliteObjects, csvObjects)));
 			System.out.println("SQLite and text match: %s".formatted(compare(sqliteObjects, textObjects)));
 			System.out.println("CSV and text match: %s".formatted(compare(csvObjects, textObjects)));
+
+			DatabaseClient<NonRelationalUpdate, NonRelationalQuery> testDatabase = FileDatabaseClient.from("src/main/resources/file_database.csv", ";");
+			var result = testDatabase.executeQuery(new FileSelect().addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+			System.out.println(result);
 		}
 	}
 

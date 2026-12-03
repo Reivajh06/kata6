@@ -36,7 +36,7 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 				String line = reader.readLine();
 
 				while(line != null) {
-					content.add(parser.deserialize(line));
+					if(!line.isEmpty()) content.add(parser.deserialize(line));
 
 					line = reader.readLine();
 				}
@@ -54,6 +54,7 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 	private void writeToDatabase(List<GameObject> gameObjects) {
 		try(BufferedWriter writer = new BufferedWriter(new FileWriter(source, true))) {
 			for(GameObject gameObject : gameObjects) {
+				writer.newLine();
 				writer.write(parser.serialize(gameObject));
 				writer.newLine();
 				writer.flush();
@@ -72,7 +73,7 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 	@Override
 	public void executeUpdate(NonRelationalUpdate update) {
 		List<GameObject> result = update.operate(readDatabase());
-		
+
 		writeToDatabase(result);
 	}
 

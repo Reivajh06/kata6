@@ -137,4 +137,3 @@ npc_fisherman:Fisherman:NPC:sprites/npcs/fisherman.png:32.0:48.0:true
 npc_quest_giver:Village Elder:NPC:sprites/npcs/quest_giver.png:32.0:48.0:true
 npc_trainer:Combat Trainer:NPC:sprites/npcs/trainer.png:32.0:48.0:true
 npc_healer:Temple Healer:NPC:sprites/npcs/healer.png:32.0:48.0:true
-temp_1:test:ENEMY:/resources/test:20.0:20.0:false

@@ -1,8 +1,11 @@
 package reivajh06.kata6;
 
 import reivajh06.kata6.adapters.file.Condition;
+import reivajh06.kata6.adapters.file.FileClientException;
 import reivajh06.kata6.adapters.file.FileDatabaseClient;
 import reivajh06.kata6.adapters.file.queries.FileSelect;
+import reivajh06.kata6.adapters.file.updates.FileDelete;
+import reivajh06.kata6.adapters.file.updates.FileInsert;
 import reivajh06.kata6.adapters.sql.Dialect;
 import reivajh06.kata6.adapters.sql.SqlDatabaseClient;
 import reivajh06.kata6.domain.model.GameObject;
@@ -11,6 +14,8 @@ import reivajh06.kata6.ports.DatabaseClient;
 import reivajh06.kata6.ports.NonRelationalQuery;
 import reivajh06.kata6.ports.NonRelationalUpdate;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -42,10 +47,67 @@ public class Main {
 			System.out.println("SQLite and text match: %s".formatted(compare(sqliteObjects, textObjects)));
 			System.out.println("CSV and text match: %s".formatted(compare(csvObjects, textObjects)));
 
-			DatabaseClient<NonRelationalUpdate, NonRelationalQuery> testDatabase = FileDatabaseClient.from("src/main/resources/file_database.csv", ";");
-			var result = testDatabase.executeQuery(new FileSelect().addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
-			System.out.println(result);
 		}
+
+		demonstrateFileDatabases();
+	}
+
+	private static void demonstrateFileDatabases() throws Exception {
+		Path sampleDirectory = Files.createTempDirectory("kata6-file-samples-");
+		Path csvSample = sampleDirectory.resolve("sample.csv");
+		Path textSample = sampleDirectory.resolve("sample.text");
+
+		try {
+			demonstrateFileDatabase(csvSample, ";", "CSV");
+			demonstrateFileDatabase(textSample, ":", "Text");
+
+			try(DatabaseClient<?, ?> missingDatabase = FileDatabaseClient.from(
+					sampleDirectory.resolve("missing.csv").toString(), ";")) {
+				missingDatabase.gameObjects();
+			} catch(FileClientException expected) {
+				System.out.println("Expected missing-file error: " + expected.getMessage());
+			}
+		} finally {
+			Files.deleteIfExists(csvSample);
+			Files.deleteIfExists(textSample);
+			Files.deleteIfExists(sampleDirectory);
+		}
+	}
+
+	private static void demonstrateFileDatabase(Path databasePath, String delimiter, String label) throws Exception {
+		Files.createFile(databasePath);
+		List<GameObject> sampleObjects = List.of(
+				new GameObject("demo_slime", "Demo Slime", GameObjectType.ENEMY,
+						"sprites/slime.png", 16, 16, true),
+				new GameObject("demo_skeleton", "Demo Skeleton", GameObjectType.ENEMY,
+						"sprites/skeleton.png", 32, 48, true),
+				new GameObject("demo_potion", "Demo Potion", GameObjectType.ITEM,
+						"sprites/potion.png", 8, 12, false)
+		);
+
+		try(DatabaseClient<NonRelationalUpdate, NonRelationalQuery> database =
+				FileDatabaseClient.from(databasePath.toString(), delimiter)) {
+			// Start with an empty sample file; the bundled databases remain unchanged.
+			database.executeUpdate(new FileInsert(sampleObjects));
+			System.out.println("%s sample after insert: %s".formatted(label, identifiers(database.gameObjects())));
+
+			List<GameObject> selected = database.executeQuery(new FileSelect()
+					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY))
+					.addCondition(Condition.valueLessThan(GameObject::width, 32.0, false)));
+			System.out.println("%s enemies narrower than 32: %s".formatted(label, identifiers(selected)));
+
+			database.executeUpdate(new FileDelete()
+					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+			System.out.println("%s sample after deleting enemies: %s".formatted(label, identifiers(database.gameObjects())));
+		}
+
+		try(DatabaseClient<?, ?> reopened = FileDatabaseClient.from(databasePath.toString(), delimiter)) {
+			System.out.println("%s sample after reopening: %s".formatted(label, identifiers(reopened.gameObjects())));
+		}
+	}
+
+	private static List<String> identifiers(List<GameObject> gameObjects) {
+		return gameObjects.stream().map(GameObject::id).toList();
 	}
 
 	private static boolean compare(List<GameObject> first, List<GameObject> second) {

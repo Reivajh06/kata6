@@ -52,9 +52,8 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 	}
 
 	private void writeToDatabase(List<GameObject> gameObjects) {
-		try(BufferedWriter writer = new BufferedWriter(new FileWriter(source, true))) {
+		try(BufferedWriter writer = new BufferedWriter(new FileWriter(source))) {
 			for(GameObject gameObject : gameObjects) {
-				writer.newLine();
 				writer.write(parser.serialize(gameObject));
 				writer.newLine();
 				writer.flush();

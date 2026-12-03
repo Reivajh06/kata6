@@ -2,6 +2,11 @@ package reivajh06.kata6.adapters.file;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import reivajh06.kata6.adapters.file.queries.FileSelect;
+import reivajh06.kata6.adapters.file.updates.FileDelete;
 import reivajh06.kata6.adapters.file.updates.FileInsert;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
@@ -12,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -150,6 +156,195 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 			client.executeUpdate(new FileInsert().add(OBJECTS.getLast()));
 
 			assertEquals(OBJECTS, client.gameObjects());
+		}
+	}
+
+	@Test
+	void selectsAllObjectsWithoutChangingTheFile() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			byte[] originalContent = Files.readAllBytes(databasePath());
+
+			List<GameObject> actual = client.executeQuery(new FileSelect());
+
+			assertEquals(OBJECTS, actual);
+			assertArrayEquals(originalContent, Files.readAllBytes(databasePath()));
+		}
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("domainConditions")
+	void selectsUsingDomainConditions(String description, Condition condition, List<GameObject> expected) throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			byte[] originalContent = Files.readAllBytes(databasePath());
+
+			List<GameObject> actual = client.executeQuery(new FileSelect().addCondition(condition));
+
+			assertEquals(expected, actual);
+			assertArrayEquals(originalContent, Files.readAllBytes(databasePath()));
+		}
+	}
+
+	protected static Stream<Arguments> domainConditions() {
+		return Stream.of(
+				Arguments.of("enum equality",
+						Condition.ofValue(GameObject::type, GameObjectType.ENEMY), OBJECTS.subList(0, 3)),
+				Arguments.of("enum inequality",
+						Condition.valueDifferentFrom(GameObject::type, GameObjectType.ENEMY), OBJECTS.subList(3, 4)),
+				Arguments.of("string equality",
+						Condition.ofValue(GameObject::name, "Potion"), List.of(OBJECTS.getLast())),
+				Arguments.of("boolean equality",
+						Condition.ofValue(GameObject::collidable, false), List.of(OBJECTS.get(2))),
+				Arguments.of("numeric equality",
+						Condition.ofValue(GameObject::width, 24.0), List.of(OBJECTS.get(1))),
+				Arguments.of("strictly less than excludes the boundary",
+						Condition.valueLessThan(GameObject::width, 24.0, false), OBJECTS.subList(2, 4)),
+				Arguments.of("less than or equal includes the boundary",
+						Condition.valueLessThan(GameObject::width, 24.0, true), OBJECTS.subList(1, 4)),
+				Arguments.of("strictly greater than excludes the boundary",
+						Condition.valueGreaterThan(GameObject::width, 24.0, false), List.of(OBJECTS.getFirst())),
+				Arguments.of("greater than or equal includes the boundary",
+						Condition.valueGreaterThan(GameObject::width, 24.0, true), OBJECTS.subList(0, 2))
+		);
+	}
+
+	@Test
+	void selectsOnlyObjectsMatchingEveryCondition() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			List<GameObject> actual = client.executeQuery(new FileSelect()
+					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY))
+					.addCondition(Condition.ofValue(GameObject::collidable, true)));
+
+			assertEquals(OBJECTS.subList(0, 2), actual);
+		}
+	}
+
+	@Test
+	void returnsAnEmptyQueryResultWhenNothingMatches() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			List<GameObject> actual = client.executeQuery(new FileSelect()
+					.addCondition(Condition.ofValue(GameObject::id, "missing_identifier")));
+
+			assertTrue(actual.isEmpty());
+			assertEquals(OBJECTS, client.gameObjects());
+		}
+	}
+
+	@Test
+	void queriesAnEmptyDatabase() throws Exception {
+		try(FileDatabaseClient client = clientWith(List.of())) {
+			assertTrue(client.executeQuery(new FileSelect()).isEmpty());
+		}
+	}
+
+	@Test
+	void reportsAMissingFileDuringQueryExecution() {
+		Path database = temporaryDirectory.resolve("missing-query.csv");
+
+		try(FileDatabaseClient client = FileDatabaseClient.from(database.toString(), delimiter())) {
+			FileClientException failure = assertThrows(FileClientException.class,
+					() -> client.executeQuery(new FileSelect()));
+
+			assertInstanceOf(FileNotFoundException.class, failure.getCause());
+			assertFalse(Files.exists(database));
+		}
+	}
+
+	@Test
+	void deletesMatchingRowsAndPersistsTheSurvivors() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			client.executeUpdate(new FileDelete()
+					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+
+			assertEquals(List.of(OBJECTS.getLast()), client.gameObjects());
+		}
+
+		try(FileDatabaseClient reopened = FileDatabaseClient.from(databasePath().toString(), delimiter())) {
+			assertEquals(List.of(OBJECTS.getLast()), reopened.gameObjects());
+		}
+	}
+
+	@Test
+	void deletionUsesTheSameAndConditionsAsSelection() throws Exception {
+		Condition enemy = Condition.ofValue(GameObject::type, GameObjectType.ENEMY);
+		Condition collidable = Condition.ofValue(GameObject::collidable, true);
+
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			List<GameObject> selected = client.executeQuery(new FileSelect()
+					.addCondition(enemy).addCondition(collidable));
+			assertEquals(OBJECTS.subList(0, 2), selected);
+
+			client.executeUpdate(new FileDelete().addCondition(enemy).addCondition(collidable));
+
+			assertEquals(OBJECTS.subList(2, 4), client.gameObjects(),
+					"Objects matching only one condition must survive an AND deletion");
+		}
+	}
+
+	@Test
+	void preservesAllRowsWhenTheDeleteConditionDoesNotMatch() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			client.executeUpdate(new FileDelete()
+					.addCondition(Condition.ofValue(GameObject::id, "missing_identifier")));
+
+			assertEquals(OBJECTS, client.gameObjects());
+		}
+	}
+
+	@Test
+	void deletionWithoutConditionsLeavesTheDatabaseUnchanged() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			client.executeUpdate(new FileDelete());
+
+			assertEquals(OBJECTS, client.gameObjects());
+		}
+	}
+
+	@Test
+	void removesAllRowsWhenEveryObjectMatches() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			client.executeUpdate(new FileDelete()
+					.addCondition(Condition.valueGreaterThan(GameObject::width, 0.0, false)));
+
+			assertTrue(client.gameObjects().isEmpty());
+			assertEquals(0L, Files.size(databasePath()), "The old file contents must be truncated");
+		}
+	}
+
+	@Test
+	void deletesFromAnEmptyDatabase() throws Exception {
+		try(FileDatabaseClient client = clientWith(List.of())) {
+			client.executeUpdate(new FileDelete()
+					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+
+			assertTrue(client.gameObjects().isEmpty());
+		}
+	}
+
+	@Test
+	void repeatedDeletionDoesNotRemoveUnmatchedObjects() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			FileDelete deletion = new FileDelete()
+					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY));
+
+			client.executeUpdate(deletion);
+			client.executeUpdate(deletion);
+
+			assertEquals(List.of(OBJECTS.getLast()), client.gameObjects());
+		}
+	}
+
+	@Test
+	void doesNotRewriteTheFileIfADeleteConditionFails() throws Exception {
+		try(FileDatabaseClient client = clientWith(OBJECTS)) {
+			byte[] originalContent = Files.readAllBytes(databasePath());
+			IllegalStateException conditionFailure = new IllegalStateException("Cannot evaluate condition");
+			FileDelete deletion = new FileDelete().addCondition(new Condition(object -> {
+				throw conditionFailure;
+			}));
+
+			assertSame(conditionFailure, assertThrows(IllegalStateException.class,
+					() -> client.executeUpdate(deletion)));
+			assertArrayEquals(originalContent, Files.readAllBytes(databasePath()));
 		}
 	}
 }

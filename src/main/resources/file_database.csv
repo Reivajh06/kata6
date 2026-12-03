@@ -1,28 +1,3 @@
-enemy_slime;Green Slime;ENEMY;sprites/enemies/slime.png;32.0;32.0;true
-enemy_blue_slime;Blue Slime;ENEMY;sprites/enemies/blue_slime.png;32.0;32.0;true
-enemy_fire_slime;Fire Slime;ENEMY;sprites/enemies/fire_slime.png;32.0;32.0;true
-enemy_skeleton;Skeleton;ENEMY;sprites/enemies/skeleton.png;32.0;48.0;true
-enemy_skeleton_archer;Skeleton Archer;ENEMY;sprites/enemies/skeleton_archer.png;32.0;48.0;true
-enemy_zombie;Zombie;ENEMY;sprites/enemies/zombie.png;32.0;48.0;true
-enemy_goblin;Goblin;ENEMY;sprites/enemies/goblin.png;32.0;40.0;true
-enemy_goblin_shaman;Goblin Shaman;ENEMY;sprites/enemies/goblin_shaman.png;32.0;44.0;true
-enemy_orc;Orc Warrior;ENEMY;sprites/enemies/orc.png;48.0;64.0;true
-enemy_orc_berserker;Orc Berserker;ENEMY;sprites/enemies/orc_berserker.png;48.0;64.0;true
-enemy_wolf;Forest Wolf;ENEMY;sprites/enemies/wolf.png;48.0;32.0;true
-enemy_dire_wolf;Dire Wolf;ENEMY;sprites/enemies/dire_wolf.png;64.0;48.0;true
-enemy_bat;Cave Bat;ENEMY;sprites/enemies/bat.png;32.0;24.0;true
-enemy_spider;Cave Spider;ENEMY;sprites/enemies/spider.png;40.0;32.0;true
-enemy_giant_spider;Giant Spider;ENEMY;sprites/enemies/giant_spider.png;80.0;64.0;true
-enemy_ghost;Restless Ghost;ENEMY;sprites/enemies/ghost.png;32.0;48.0;true
-enemy_wraith;Wraith;ENEMY;sprites/enemies/wraith.png;40.0;56.0;true
-enemy_golem;Stone Golem;ENEMY;sprites/enemies/golem.png;64.0;80.0;true
-enemy_mimic;Mimic;ENEMY;sprites/enemies/mimic.png;48.0;32.0;true
-enemy_dragon;Ancient Dragon;ENEMY;sprites/enemies/dragon.png;160.0;128.0;true
-enemy_lich;Frost Lich;ENEMY;sprites/enemies/lich.png;64.0;80.0;true
-enemy_troll;Mountain Troll;ENEMY;sprites/enemies/troll.png;72.0;88.0;true
-enemy_harpy;Harpy;ENEMY;sprites/enemies/harpy.png;48.0;48.0;true
-enemy_bandit;Bandit;ENEMY;sprites/enemies/bandit.png;32.0;48.0;true
-enemy_bandit_captain;Bandit Captain;ENEMY;sprites/enemies/bandit_captain.png;48.0;56.0;true
 weapon_wooden_sword;Wooden Sword;WEAPON;sprites/weapons/wooden_sword.png;16.0;32.0;false
 weapon_iron_sword;Iron Sword;WEAPON;sprites/weapons/iron_sword.png;16.0;32.0;false
 weapon_steel_sword;Steel Sword;WEAPON;sprites/weapons/steel_sword.png;16.0;32.0;false
@@ -41,22 +16,6 @@ weapon_ice_staff;Ice Staff;WEAPON;sprites/weapons/ice_staff.png;16.0;32.0;false
 weapon_lightning_wand;Lightning Wand;WEAPON;sprites/weapons/lightning_wand.png;16.0;32.0;false
 weapon_greatsword;Steel Greatsword;WEAPON;sprites/weapons/greatsword.png;16.0;32.0;false
 weapon_dragon_blade;Dragon Blade;WEAPON;sprites/weapons/dragon_blade.png;16.0;32.0;false
-armor_leather_helmet;Leather Helmet;ARMOR;sprites/armor/leather_helmet.png;24.0;32.0;false
-armor_leather_chestplate;Leather Chestplate;ARMOR;sprites/armor/leather_chestplate.png;24.0;32.0;false
-armor_leather_boots;Leather Boots;ARMOR;sprites/armor/leather_boots.png;24.0;32.0;false
-armor_leather_leggings;Leather Leggings;ARMOR;sprites/armor/leather_leggings.png;24.0;32.0;false
-armor_iron_helmet;Iron Helmet;ARMOR;sprites/armor/iron_helmet.png;24.0;32.0;false
-armor_iron_chestplate;Iron Chestplate;ARMOR;sprites/armor/iron_chestplate.png;24.0;32.0;false
-armor_iron_boots;Iron Boots;ARMOR;sprites/armor/iron_boots.png;24.0;32.0;false
-armor_iron_leggings;Iron Leggings;ARMOR;sprites/armor/iron_leggings.png;24.0;32.0;false
-armor_steel_helmet;Steel Helmet;ARMOR;sprites/armor/steel_helmet.png;24.0;32.0;false
-armor_steel_chestplate;Steel Chestplate;ARMOR;sprites/armor/steel_chestplate.png;24.0;32.0;false
-armor_steel_boots;Steel Boots;ARMOR;sprites/armor/steel_boots.png;24.0;32.0;false
-armor_steel_leggings;Steel Leggings;ARMOR;sprites/armor/steel_leggings.png;24.0;32.0;false
-armor_wooden_shield;Wooden Shield;ARMOR;sprites/armor/wooden_shield.png;24.0;32.0;false
-armor_iron_shield;Iron Shield;ARMOR;sprites/armor/iron_shield.png;24.0;32.0;false
-armor_tower_shield;Tower Shield;ARMOR;sprites/armor/tower_shield.png;24.0;32.0;false
-armor_mage_robe;Mage Robe;ARMOR;sprites/armor/mage_robe.png;24.0;32.0;false
 item_potion;Health Potion;ITEM;sprites/items/potion.png;16.0;16.0;false
 item_greater_health_potion;Greater Health Potion;ITEM;sprites/items/greater_health_potion.png;16.0;16.0;false
 item_superior_health_potion;Superior Health Potion;ITEM;sprites/items/superior_health_potion.png;16.0;16.0;false
@@ -137,4 +96,3 @@ npc_fisherman;Fisherman;NPC;sprites/npcs/fisherman.png;32.0;48.0;true
 npc_quest_giver;Village Elder;NPC;sprites/npcs/quest_giver.png;32.0;48.0;true
 npc_trainer;Combat Trainer;NPC;sprites/npcs/trainer.png;32.0;48.0;true
 npc_healer;Temple Healer;NPC;sprites/npcs/healer.png;32.0;48.0;true
-temp_1;test;ENEMY;/resources/test;20.0;20.0;false

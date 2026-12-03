@@ -10,7 +10,7 @@ A Java application that reads the same game objects from SQLite and from two del
 ![SQLite](https://img.shields.io/badge/SQLite-JDBC_3.53-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![JUnit](https://img.shields.io/badge/JUnit-5.11-25A162?style=for-the-badge&logo=junit5&logoColor=white)
 
-![Tests](https://img.shields.io/badge/tests-38_passing-brightgreen?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-current_revision_not_run-orange?style=flat-square)
 ![Architecture](https://img.shields.io/badge/architecture-ports_%26_adapters-blueviolet?style=flat-square)
 ![Repetition](https://img.shields.io/badge/repetition-1_of_3-orange?style=flat-square)
 
@@ -37,7 +37,7 @@ A Java application that reads the same game objects from SQLite and from two del
 
 This first repetition implements a Java application that reads game objects from **SQLite** and from **two local file databases**. Its objective is to replace the persistence mechanism while keeping the domain model and the application's reading contract stable.
 
-`Main` reads the three databases through the `DatabaseClient` port, prints their object counts, and compares their contents. The same `GameObject` model represents an object regardless of its storage format.
+`Main` reads the three databases through the `DatabaseClient` port, prints their object counts, and compares their contents. It then demonstrates file insertion, filtered selection, deletion, reopening, and a missing-file error using temporary sample files. The same `GameObject` model represents an object regardless of its storage format.
 
 The exercise focuses on:
 
@@ -63,7 +63,7 @@ Insert and delete operations extend this first implementation, while reading ent
 The driver, test library, and test plugin are declared in [`pom.xml`](pom.xml). Maven downloads the required dependencies and plugins on the first execution.
 
 > [!NOTE]
-> No external database server is needed. SQLite runs embedded, and the application works out of the box with the included resources.
+> No external database server is needed. SQLite runs embedded, and the required data resources are included in the repository.
 
 > [!IMPORTANT]
 > Make sure `JAVA_HOME` points to a **JDK 21** installation and that `java` and `mvn` are available in the terminal.
@@ -124,24 +124,35 @@ enemy_slime;Green Slime;ENEMY;sprites/enemies/slime.png;32.0;32.0;true
 
 ### Program output
 
-Output verified on **3 December 2026** after the file client fix:
+The first part of the output has this shape; counts and equality results depend on the current resource contents:
 
 ```text
-SQLite: 140 game objects
-CSV: 140 game objects
-Text: 139 game objects
-SQLite and CSV match: true
-SQLite and text match: false
-CSV and text match: false
+SQLite: <count> game objects
+CSV: <count> game objects
+Text: <count> game objects
+SQLite and CSV match: <true or false>
+SQLite and text match: <true or false>
+CSV and text match: <true or false>
 ```
 
-| Comparison | Result | Reason |
-| --- | :-: | --- |
-| SQLite ↔ CSV | ✅ | Same objects |
-| SQLite ↔ Text | ❌ | The text database lacks `temp_1`, an object added during an insertion demonstration |
-| CSV ↔ Text | ❌ | Same missing `temp_1` object |
+The comparison groups objects by their complete record value and counts occurrences. It ignores row order, compares every domain field, and detects duplicate occurrences as well as missing or different objects. The source databases are independent snapshots and may differ. `Main` reads the supplied resources without modifying them.
 
-The comparison groups objects by their complete record value and counts occurrences. It ignores row order, compares every domain field, and detects duplicate occurrences as well as missing or different objects. `Main` reads the resources without modifying them.
+### File operation samples
+
+The next part demonstrates the same operations with `;` and `:` delimiters. Each demonstration starts with an empty temporary file, inserts three sample objects, selects enemies narrower than `32`, deletes all enemies using one condition, and reopens the file to read the persisted survivor.
+
+Expected CSV sample output, derived from the example data rather than a recorded execution:
+
+```text
+CSV sample after insert: [demo_slime, demo_skeleton, demo_potion]
+CSV enemies narrower than 32: [demo_slime]
+CSV sample after deleting enemies: [demo_potion]
+CSV sample after reopening: [demo_potion]
+```
+
+The text sample prints the same identifiers with a `Text` prefix. A final missing-file sample catches `FileClientException` and prints its message. All sample files are created in a temporary directory and removed afterward; the bundled CSV, text, and SQLite data remain unchanged.
+
+Insertion is demonstrated into an empty file because preserving existing rows during insertion currently has a known regression. The current samples use a single deletion condition; the expanded tests expose the multiple-condition deletion discrepancy described in [Current scope and limitations](#current-scope-and-limitations).
 
 <details>
 <summary><b>Recreating the SQLite database from the script</b></summary>
@@ -172,7 +183,7 @@ The project uses a **ports and adapters** architecture:
 | Domain model | `GameObject`, `GameObjectType` |
 | Output port | `DatabaseClient` |
 | Persistence adapters | `SqlDatabaseClient`, `FileDatabaseClient` |
-| Entry point | `Main` creates the concrete adapters and reads and compares through the port |
+| Entry point | `Main` creates adapters, compares reads through the port, and demonstrates file operations on temporary data |
 
 This small application does not introduce a separate application service.
 
@@ -214,7 +225,7 @@ This distinction defines two types of database client:
 - **Relational clients** execute relational sentences: statement text, parameters, and a way to map the result.
 - **Nonrelational clients** operate on stored objects without requiring SQL. A file insertion should not need to build an SQL string.
 
-The generic parameters keep these operation families separate at the client API. `Main` uses `DatabaseClient<?, ?>` because it only needs the shared `gameObjects()` method. Code that executes updates or queries uses the corresponding concrete generic types.
+The generic parameters keep these operation families separate at the client API. The comparison in `Main` uses `DatabaseClient<?, ?>` because it only needs the shared `gameObjects()` method. The file samples use `DatabaseClient<NonRelationalUpdate, NonRelationalQuery>` to execute the corresponding update and query types.
 
 ### Why the design can support other storage mechanisms
 
@@ -270,7 +281,28 @@ flowchart LR
 3. `FileParser.deserialize()` splits each line using the configured delimiter and constructs a `GameObject`.
 4. The client returns the list and closes the reader automatically.
 5. For updates, `executeUpdate()` reads the current contents and passes them to `NonRelationalUpdate.operate()`.
-6. The current `FileInsert` operation returns the new objects to append. The client serializes them with the same delimiter and writes them using a `BufferedWriter` in append mode. Each object is written on its own line, preceded by a line break, so appending is safe even when the file does not end with a newline. The extra empty lines this can leave are skipped on read.
+6. The client serializes the list returned by the update and **replaces the file contents**, writing one object per line. An update must therefore return the complete state that should remain in the database.
+7. `executeQuery()` reads the objects, invokes `NonRelationalQuery.operate()`, and returns the result without writing the file.
+
+`Condition` wraps a `Predicate<GameObject>`. Conditions use domain property references rather than database column names:
+
+```java
+List<GameObject> enemies = database.executeQuery(new FileSelect()
+        .addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY))
+        .addCondition(Condition.valueLessThan(GameObject::width, 32.0, false)));
+
+database.executeUpdate(new FileDelete()
+        .addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+```
+
+| Condition factory | Meaning |
+| --- | --- |
+| `ofValue(mapper, value)` | Property equals the supplied value |
+| `valueDifferentFrom(mapper, value)` | Property differs from the supplied value |
+| `valueLessThan(mapper, value, inclusive)` | Property is below the bound, including equality when `inclusive` is `true` |
+| `valueGreaterThan(mapper, value, inclusive)` | Property is above the bound, including equality when `inclusive` is `true` |
+
+Use a value matching the property's Java type: for example, `GameObjectType.ENEMY`, `true`, or `32.0` for a `double` dimension. `FileSelect` requires every added condition to match (`AND`), and selecting without conditions returns every object. The tests specify the same `AND` semantics for deletion, but the current `FileDelete` implementation instead removes objects matching any condition. A deletion without conditions currently leaves the contents unchanged.
 
 Readers and writers are scoped to their operations, so `FileDatabaseClient.close()` has no persistent resource to close. Opening a client does not truncate its file.
 
@@ -322,9 +354,13 @@ src/
 │   │       └── file/
 │   │           ├── FileDatabaseClient.java
 │   │           ├── FileParser.java
+│   │           ├── Condition.java
 │   │           ├── FileClientException.java
 │   │           ├── FileParserException.java
-│   │           └── updates/FileInsert.java
+│   │           ├── queries/FileSelect.java
+│   │           └── updates/
+│   │               ├── FileInsert.java
+│   │               └── FileDelete.java
 │   └── resources/
 │       ├── game_objects.db
 │       ├── game_objects.sql
@@ -347,28 +383,31 @@ src/
 
 ### Automated verification
 
-On **3 December 2026**, `mvn test` completed successfully:
+The tests and `Main` examples were updated on **3 December 2026**. **They have not been compiled or run for this revision.** The previous passing-test badge has been removed because it does not describe the expanded suite or the current update behavior.
 
-| Test suite | Tests | Failures | Errors | Main checks |
-| --- | :-: | :-: | :-: | --- |
-| `SqlDatabaseClientTest` | 18 | 0 | 0 | Reading, mapping, parameter binding, insert/delete, missing schema, connection/query failures, resource release |
-| `FileDatabaseClientTest` | 10 | 0 | 0 | CSV reading, empty and missing files, parsing errors, repeatable reads, insertion persistence |
-| `TextDatabaseClientTest` | 10 | 0 | 0 | The same file checks using the `:` delimiter |
-| **Total** | **38** | **0** | **0** | ✅ **No skipped tests** |
+| Test suite | Main checks |
+| --- | --- |
+| `SqlDatabaseClientTest` | Reading, mapping, parameter binding, insert/delete, missing schema, connection/query failures, resource release |
+| `FileDatabaseClientTest` | CSV reading, parsing errors, insertion preservation, filtered queries, comparison boundaries, deletion persistence, multiple-condition semantics, empty files, and failure handling |
+| `TextDatabaseClientTest` | The same file checks using the `:` delimiter, including the inherited parameterized condition cases |
+
+Run the current suite with `mvn test`. Static review identifies two expected regression areas: insertions into nonempty files discard existing rows, and multiple deletion conditions use different matching semantics from selection. The tests retain the intended behavior instead of asserting these defects as correct.
 
 - **Shared contract:** `DatabaseClientContractTest` defines checks for reading every domain field and reading an empty store. The SQLite and both file suites inherit them, so every adapter is checked against the same domain fixtures. `TextDatabaseClientTest` reuses the file suite and only changes its delimiter.
-- **Isolation:** SQLite test databases are created from the included SQL script. File insertion tests use temporary files, verify that existing records survive, and reopen the database to check persistence.
+- **Isolation:** SQLite test databases are created from the included SQL script. File update and query tests use temporary files, verify survivors and existing records, and reopen the database to check persistence.
 - **Read-only resources:** tests against the included file resources confirm that reading leaves their contents unchanged.
+- **Conditions:** parameterized file queries exercise enum, string, boolean, and numeric equality, inequality, and strict/inclusive numeric comparisons. Both delimiter suites inherit these cases.
+- **Deletion:** checks cover one and multiple conditions, no matches, no conditions, removing all rows, an empty database, repeated deletion, and preserving the file when condition evaluation fails.
 
 Surefire writes local reports to `target/surefire-reports/`. The `target` directory is ignored by Git and is not part of the submission.
 
 ### Application verification
 
-The documented run command was executed successfully. Its output is recorded in [Program output](#program-output): the SQLite and CSV reads match, and the object missing from the text database is detected.
+The updated `Main` has not been executed for this revision. Run the command in [Build and run](#build-and-run) to compare the supplied snapshots and execute the isolated file samples. The sample identifiers above are expected values, not captured output from a new run.
 
 ### Failure verification
 
-The automated SQLite tests cover a database in a nonexistent parent directory, a database without the required schema, and an invalid query, and verify that failures preserve an `SQLException` cause. The file tests verify that a missing file produces a `FileClientException` without creating a replacement file.
+The automated SQLite tests cover a database in a nonexistent parent directory, a database without the required schema, and an invalid query, and assert that failures preserve an `SQLException` cause. The file tests assert that missing-file reads and queries produce `FileClientException` without creating replacement files. A condition-evaluation failure during deletion must leave the original bytes unchanged. The updated suite still needs to be run.
 
 <details>
 <summary><b>Manual missing-database demonstration</b></summary>
@@ -381,7 +420,7 @@ The automated SQLite tests cover a database in a nonexistent parent directory, a
 4. Restore the original name.
 
 > [!NOTE]
-> This procedure is provided for reproduction. The recorded checks above used temporary databases instead.
+> This procedure is provided for reproduction. Automated failure cases use temporary databases instead.
 
 </details>
 
@@ -398,12 +437,15 @@ This README documents **repetition 1**. Its development can be followed through 
 | `3bf8206` | Separated relational and nonrelational operation contracts |
 | `08996f4` | Added both file databases to demonstrate delimiter configuration |
 | `ffb5d85` | Added file adapter tests and the three-database comparison in `Main` |
+| `d1aba74` | Added domain predicates and file selection |
+
+The current working changes add deletion coverage and isolated CSV/text examples. They have not yet been verified by a test run.
 
 These commits describe the progression of a single repetition; they are not separate repetitions.
 
 | Repetition | Status |
 | :-: | --- |
-| 1 | ✅ Complete |
+| 1 | Core reading implemented; latest file-operation changes awaiting verification |
 | 2 | ⏳ Pending |
 | 3 | ⏳ Pending |
 
@@ -417,13 +459,16 @@ These commits describe the progression of a single repetition; they are not sepa
 | Area | Status |
 | --- | --- |
 | SQLite reading, insert, delete | ✅ Implemented |
-| Delimited file reading and insertion | ✅ Implemented |
-| File queries (`FileDatabaseClient.executeQuery()`) | 🚧 Placeholder that returns an empty list |
+| Delimited file reading and filtered selection | Implemented; expanded query tests not run |
+| File deletion and replacement writes | Implemented; combined-condition behavior needs correction |
+| File insertion into an empty store | Implemented |
+| File insertion preserving existing rows | Regression exposed by the insertion tests |
 | Other SQL engines and file formats | 💡 Possible extensions |
 
-- **Not proof of file queries:** because `FileDatabaseClient.executeQuery()` is a placeholder, it must not be used as evidence of supported file queries.
 - **Simple parsing:** the file parser handles the supplied delimiter-separated records. It does not implement CSV quoting or escaped delimiters, and `String.split()` interprets the delimiter as a regular expression.
-- **Append-only updates:** file updates append the objects returned by the operation. Replacement and deletion would require a different writing strategy.
+- **Insertion regression:** the file writer now replaces the complete file, but `FileInsert.operate()` still returns only the new objects. Existing objects are therefore discarded when inserting into a nonempty file. The intended update contract is to return the complete new contents.
+- **Deletion conditions:** `FileDelete` retains objects matching none of the conditions, so it removes an object matching any condition (`OR`). `FileSelect` requires all conditions (`AND`). The new combined-condition deletion test expects consistent `AND` behavior and exposes the discrepancy.
+- **Whole-file writes:** updates replace the file directly; there is no atomic replacement or concurrent-update coordination.
 - **Port coupling:** the domain is independent of storage, but the query contracts, including `NonRelationalQuery`, still reference `adapters.sql.ResultMapper`. This SQL-related coupling in the port layer could be removed in a future refinement.
 - **Autocommit flag:** `enableAutocommit()` and `disableAutocommit()` only toggle an internal flag; they do not call JDBC's `Connection.setAutoCommit()`. When the flag is enabled, the client calls `connection.commit()` after each statement, which the SQLite driver rejects while the connection is in its default auto-commit mode. The demonstrated reads and tests leave the flag disabled.
 - **No synchronization:** the three supplied data snapshots are not kept in sync automatically. `Main` reports their differences.
@@ -444,6 +489,7 @@ The video should cover:
 - [ ] How the file adapters reuse the reading contract
 - [ ] The relational/nonrelational split
 - [ ] The comparison output
+- [ ] File selection, deletion, and persistence using the temporary samples
 - [ ] The repetition process
 
 <p align="right"><a href="#kata-6--sqlite-persistence">↑ Back to top</a></p>

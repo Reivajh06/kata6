@@ -24,7 +24,7 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 		this.source = new File(filepath);
 
 		try {
-			writer = new FileWriter(source);
+			writer = new FileWriter(source, true);
 
 		} catch (IOException e) {
 			throw new FileClientException("File located in %s cannot be written or modified".formatted(filepath), e);

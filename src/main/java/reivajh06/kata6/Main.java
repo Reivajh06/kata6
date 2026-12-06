@@ -6,6 +6,7 @@ import reivajh06.kata6.adapters.non_relational.file.FileDatabaseClient;
 import reivajh06.kata6.adapters.non_relational.file.queries.FileSelect;
 import reivajh06.kata6.adapters.non_relational.file.updates.FileDelete;
 import reivajh06.kata6.adapters.non_relational.file.updates.FileInsert;
+import reivajh06.kata6.adapters.non_relational.in_memory.InMemoryDatabase;
 import reivajh06.kata6.adapters.relational.sql.Dialect;
 import reivajh06.kata6.adapters.relational.sql.SqlDatabaseClient;
 import reivajh06.kata6.domain.model.GameObject;
@@ -45,6 +46,24 @@ public class Main {
 			System.out.println("SQLite and CSV match: %s".formatted(compare(sqliteObjects, csvObjects)));
 			System.out.println("SQLite and text match: %s".formatted(compare(sqliteObjects, textObjects)));
 			System.out.println("CSV and text match: %s".formatted(compare(csvObjects, textObjects)));
+
+			try(DatabaseClient memoryDatabase = new InMemoryDatabase(sqliteObjects)) {
+				List<GameObject> memoryObjects = memoryDatabase.gameObjects();
+				System.out.println("Memory (loaded from SQLite): %d game objects".formatted(memoryObjects.size()));
+				System.out.println("SQLite and memory match: %s".formatted(compare(sqliteObjects, memoryObjects)));
+
+				List<Condition> smallCollidables = List.of(
+						Condition.ofValue(GameObjectField.COLLIDABLE, true),
+						Condition.valueLessThan(GameObjectField.WIDTH, 32.0, false)
+				);
+				List<GameObject> sqliteSmallCollidables = sqliteDatabase.gameObjectsBy(smallCollidables);
+				List<GameObject> memorySmallCollidables = memoryDatabase.gameObjectsBy(smallCollidables);
+
+				System.out.println("SQLite collidables narrower than 32: %d".formatted(sqliteSmallCollidables.size()));
+				System.out.println("Memory collidables narrower than 32: %d".formatted(memorySmallCollidables.size()));
+				System.out.println("SQLite and memory filtered results match: %s".formatted(
+						compare(sqliteSmallCollidables, memorySmallCollidables)));
+			}
 
 			List<Condition> wideEnemies = List.of(
 					Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY),

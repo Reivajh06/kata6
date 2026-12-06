@@ -12,7 +12,7 @@ A Java application that reads and filters the same game objects from SQLite and 
 
 ![Tests](https://img.shields.io/badge/tests-103_passing-brightgreen?style=flat-square)
 ![Architecture](https://img.shields.io/badge/architecture-ports_%26_adapters-blueviolet?style=flat-square)
-[![Repetition](https://img.shields.io/badge/repetition-1_of_3-orange?style=flat-square)](#repetition-history)
+[![Repetition](https://img.shields.io/badge/repetition-2_of_3-orange?style=flat-square)](#repetition-history)
 
 [Quick start](#build-and-run) · [Architecture](#architecture-and-design-decisions) · [Tests](#verification-and-tests) · [Limitations](#current-scope-and-limitations)
 
@@ -24,7 +24,7 @@ A Java application that reads and filters the same game objects from SQLite and 
 
 | | Section | | Section |
 | :-: | --- | :-: | --- |
-| 1 | [Objective and first repetition](#objective-and-first-repetition) | 7 | [Project structure](#project-structure) |
+| 1 | [Objective and second repetition](#objective-and-second-repetition) | 7 | [Project structure](#project-structure) |
 | 2 | [Requirements and dependencies](#requirements-and-dependencies) | 8 | [Verification and tests](#verification-and-tests) |
 | 3 | [Build and run](#build-and-run) | 9 | [Repetition history](#repetition-history) |
 | 4 | [Included databases and output](#included-databases-and-output) | 10 | [Current scope and limitations](#current-scope-and-limitations) |
@@ -33,11 +33,11 @@ A Java application that reads and filters the same game objects from SQLite and 
 
 ---
 
-## Objective and first repetition
+## Objective and second repetition
 
-This first repetition implements a Java application that reads game objects from **SQLite** and from **two local file databases**. Its objective is to replace the persistence mechanism while keeping the domain model and the application's reading contract stable.
+This second repetition implements a Java application that reads game objects from **SQLite** and from **two local file databases**. Its objective is to replace the persistence mechanism while keeping the domain model and the application's reading contract stable.
 
-`Main` reads the three databases through the `DatabaseClient` port, prints their object counts, and compares their contents. It then demonstrates file insertion, filtered selection, deletion, reopening, and a missing-file error using temporary sample files. The same `GameObject` model represents an object regardless of its storage format.
+`Main` reads the three databases through the `DatabaseClient` port, prints their object counts, and compares their contents. As the **variation of this repetition**, it then runs the same filtered query (enemies with a width of at least `30`) through `gameObjectsBy` on all three clients and checks that they return the same objects. Finally, it demonstrates file insertion, filtered selection, deletion, reopening, and a missing-file error using temporary sample files. The same `GameObject` model represents an object regardless of its storage format.
 
 The exercise focuses on:
 
@@ -133,11 +133,30 @@ Text: 139 game objects
 SQLite and CSV match: true
 SQLite and text match: true
 CSV and text match: true
+SQLite enemies with width >= 30: [enemy_slime, enemy_blue_slime, …, enemy_bandit_captain]
+CSV enemies with width >= 30: [enemy_slime, enemy_blue_slime, …, enemy_bandit_captain]
+Text enemies with width >= 30: [enemy_slime, enemy_blue_slime, …, enemy_bandit_captain]
+Filtered results match: true
 ```
+
+Each filtered line lists the same 25 identifiers; they are shortened here.
 
 The comparison groups objects by their complete record value and counts occurrences. It ignores row order, compares every domain field, and detects duplicate occurrences as well as missing or different objects. `Main` reads the supplied resources without modifying them.
 
 All three resources contain the same 139 records defined by `game_objects.sql`, so reading the same data through any adapter produces the same domain objects.
+
+### Filtered query across clients
+
+The variation of this repetition builds one list of conditions and passes it to every client through the port:
+
+```java
+List<Condition> wideEnemies = List.of(
+        Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY),
+        Condition.valueGreaterThan(GameObjectField.WIDTH, 30.0, true)
+);
+```
+
+`SqlDatabaseClient` translates it into `WHERE type = ? AND width >= ?`, while both `FileDatabaseClient`s filter in memory with the port's default method. `Main` prints the identifiers each client returns and compares the three results with the same order-independent comparison used for the full reads.
 
 ### File operation samples
 
@@ -183,7 +202,7 @@ The project uses a **ports and adapters** architecture:
 | Domain model | `GameObject`, `GameObjectType`, `GameObjectField`, `Condition` |
 | Output port | `DatabaseClient` |
 | Persistence adapters | `SqlDatabaseClient` (relational), `FileDatabaseClient` (nonrelational) |
-| Entry point | `Main` creates adapters, compares reads through the port, and demonstrates file operations on temporary data |
+| Entry point | `Main` creates adapters, compares full and filtered reads through the port, and demonstrates file operations on temporary data |
 
 This small application does not introduce a separate application service.
 
@@ -427,7 +446,7 @@ Surefire writes local reports to `target/surefire-reports/`. The `target` direct
 
 ### Application verification
 
-`Main` was run on **6 December 2026** with the run command from [Build and run](#build-and-run); its output is recorded in [Program output](#program-output). The three bundled stores return the same 139 objects, the file samples produce the expected identifiers, and the missing-file sample reports the controlled error.
+`Main` was run on **6 December 2026** with the run command from [Build and run](#build-and-run); its output is recorded in [Program output](#program-output). The three bundled stores return the same 139 objects and the same 25 filtered enemies, the file samples produce the expected identifiers, and the missing-file sample reports the controlled error.
 
 ### Failure verification
 
@@ -452,7 +471,26 @@ The automated SQLite tests cover a database in a nonexistent parent directory, a
 
 ## Repetition history
 
-This README documents **repetition 1**, tagged as [`v1.0.0`](https://github.com/Reivajh06/kata6/tree/v1.0.0). Its development can be followed through these key commits:
+This README documents **repetition 2**, tagged as [`v2.0.0`](https://github.com/Reivajh06/kata6/tree/v2.0.0). It repeats connection, query, row mapping, the output port, and execution from `Main`, and adds one variation: the same filtered query run on every client. Its development can be followed through these commits:
+
+| Commit | Second-repetition milestone |
+| --- | --- |
+| `32f5dd0` | Configured the Maven project and its dependencies |
+| `69aaa7d` | Added the SQL script and SQLite database |
+| `ce46b73` | Added the `GameObject` domain model |
+| `0e43bdf` | Added `Condition` to filter game objects |
+| `9d46472` | Defined the `DatabaseClient` output port |
+| `94dcd27` | Implemented the SQL client with dialect and result mapping |
+| `9de8093` | Added SQLite select, insert, and delete sentences |
+| `b0823cc` | Added the shared contract test and the SQLite tests |
+| `c922460` | Implemented the file client and parser |
+| `d4fd4f3` | Added the CSV and text databases with their tests |
+| `f2c34e6` | Ran every database client from `Main` |
+| `1cc8d8b` | Variation: ran the same filtered query on every client in `Main` |
+
+### Repetition 1
+
+Repetition 1 is tagged as [`v1.0.0`](https://github.com/Reivajh06/kata6/tree/v1.0.0). Its development can be followed through these key commits:
 
 | Commit | First-repetition milestone |
 | --- | --- |
@@ -477,7 +515,7 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 | Repetition | Tag | Status |
 | :-: | :-: | --- |
 | 1 | [`v1.0.0`](https://github.com/Reivajh06/kata6/tree/v1.0.0) | ✅ Implemented and tested |
-| 2 | `v2.0.0` | ⏳ Pending |
+| 2 | [`v2.0.0`](https://github.com/Reivajh06/kata6/tree/v2.0.0) | ✅ Implemented and tested |
 | 3 | `v3.0.0` | ⏳ Pending |
 
 > [!IMPORTANT]
@@ -501,6 +539,7 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 - **Simple parsing:** the file parser handles the supplied delimiter-separated records. It does not implement CSV quoting or escaped delimiters, and `String.split()` interprets the delimiter as a regular expression.
 - **Whole-file writes:** updates replace the file directly; there is no atomic replacement or concurrent-update coordination.
 - **Autocommit flag:** `enableAutocommit()` and `disableAutocommit()` only toggle an internal flag; they do not call JDBC's `Connection.setAutoCommit()`. When the flag is enabled, the client calls `connection.commit()` after each statement, which the SQLite driver rejects while the connection is in its default auto-commit mode. The demonstrated reads and tests leave the flag disabled.
+- **Non-selective variation filter:** every enemy in the bundled data is at least `30` wide, so the width condition of the repetition 2 query excludes nothing. The three clients agree, but the output does not show the width comparison discarding rows.
 - **No synchronization:** the three supplied data snapshots are independent files that currently hold the same records. They are not kept in sync automatically; `Main` reports any future differences.
 
 <p align="right"><a href="#kata-6--sqlite-persistence">↑ Back to top</a></p>
@@ -518,7 +557,7 @@ The video should cover:
 - [ ] How the same `Condition` becomes SQL in one adapter and an in-memory filter in the other
 - [ ] A connection or reading failure
 - [ ] Why the port was narrowed and the sentence API moved into the adapters
-- [ ] The comparison output
+- [ ] The comparison output, including the filtered query run on every client
 - [ ] File selection, deletion, and persistence using the temporary samples
 - [ ] The repetition process
 

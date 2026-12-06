@@ -12,7 +12,7 @@ A Java application that reads and filters the same game objects from SQLite and 
 
 ![Tests](https://img.shields.io/badge/tests-103_passing-brightgreen?style=flat-square)
 ![Architecture](https://img.shields.io/badge/architecture-ports_%26_adapters-blueviolet?style=flat-square)
-![Repetition](https://img.shields.io/badge/repetition-1_of_3-orange?style=flat-square)
+[![Repetition](https://img.shields.io/badge/repetition-1_of_3-orange?style=flat-square)](#repetition-history)
 
 [Quick start](#build-and-run) · [Architecture](#architecture-and-design-decisions) · [Tests](#verification-and-tests) · [Limitations](#current-scope-and-limitations)
 
@@ -452,7 +452,7 @@ The automated SQLite tests cover a database in a nonexistent parent directory, a
 
 ## Repetition history
 
-This README documents **repetition 1**. Its development can be followed through these key commits:
+This README documents **repetition 1**, tagged as [`v1.0.0`](https://github.com/Reivajh06/kata6/tree/v1.0.0). Its development can be followed through these key commits:
 
 | Commit | First-repetition milestone |
 | --- | --- |
@@ -472,11 +472,13 @@ The first version of the port was generic over the operation types (`DatabaseCli
 
 The refinement moved those contracts into the adapters and reduced the port to `gameObjects()` and `gameObjectsBy(conditions)`. `Condition` moved to the domain and changed from a wrapped `Predicate` to a data record, so SQLite can translate it into a parameterized `WHERE` clause instead of loading every row.
 
-| Repetition | Status |
-| :-: | --- |
-| 1 | ✅ Implemented and tested |
-| 2 | ⏳ Pending |
-| 3 | ⏳ Pending |
+Each finished repetition is marked with a tag. Open a tag to browse the code exactly as it was at the end of that repetition.
+
+| Repetition | Tag | Status |
+| :-: | :-: | --- |
+| 1 | [`v1.0.0`](https://github.com/Reivajh06/kata6/tree/v1.0.0) | ✅ Implemented and tested |
+| 2 | `v2.0.0` | ⏳ Pending |
+| 3 | `v3.0.0` | ⏳ Pending |
 
 > [!IMPORTANT]
 > The assignment requires at least three identifiable repetitions with equivalent scope. Repetitions 2 and 3 should repeat connection, query, row mapping, the output port, and execution from `Main`, with only small variations such as data or a simple filter.

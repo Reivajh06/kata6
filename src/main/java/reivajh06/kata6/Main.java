@@ -46,6 +46,20 @@ public class Main {
 			System.out.println("SQLite and text match: %s".formatted(compare(sqliteObjects, textObjects)));
 			System.out.println("CSV and text match: %s".formatted(compare(csvObjects, textObjects)));
 
+			List<Condition> wideEnemies = List.of(
+					Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY),
+					Condition.valueGreaterThan(GameObjectField.WIDTH, 30.0, true)
+			);
+			List<GameObject> sqliteWideEnemies = sqliteDatabase.gameObjectsBy(wideEnemies);
+			List<GameObject> csvWideEnemies = csvDatabase.gameObjectsBy(wideEnemies);
+			List<GameObject> textWideEnemies = textDatabase.gameObjectsBy(wideEnemies);
+
+			System.out.println("SQLite enemies with width >= 30: %s".formatted(identifiers(sqliteWideEnemies)));
+			System.out.println("CSV enemies with width >= 30: %s".formatted(identifiers(csvWideEnemies)));
+			System.out.println("Text enemies with width >= 30: %s".formatted(identifiers(textWideEnemies)));
+			System.out.println("Filtered results match: %s".formatted(
+					compare(sqliteWideEnemies, csvWideEnemies) && compare(sqliteWideEnemies, textWideEnemies)));
+
 		}
 
 		demonstrateFileDatabases();
@@ -86,7 +100,6 @@ public class Main {
 
 		try(FileDatabaseClient database =
 				FileDatabaseClient.from(databasePath.toString(), delimiter)) {
-			// Start with an empty sample file; the bundled databases remain unchanged.
 			database.executeUpdate(new FileInsert(sampleObjects));
 			System.out.println("%s sample after insert: %s".formatted(label, identifiers(database.gameObjects())));
 

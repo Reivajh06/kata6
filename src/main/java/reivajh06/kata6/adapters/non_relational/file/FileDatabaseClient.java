@@ -1,15 +1,17 @@
-package reivajh06.kata6.adapters.file;
+package reivajh06.kata6.adapters.non_relational.file;
 
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.ports.DatabaseClient;
-import reivajh06.kata6.ports.NonRelationalQuery;
-import reivajh06.kata6.ports.NonRelationalUpdate;
+import reivajh06.kata6.adapters.non_relational.NonRelationalQuery;
+import reivajh06.kata6.adapters.non_relational.NonRelationalUpdate;
 
 import java.io.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 
-public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, NonRelationalQuery> {
+public class FileDatabaseClient implements DatabaseClient {
 
 	public static FileDatabaseClient from(String filepath, String delimiter) {
 		return new FileDatabaseClient(filepath, delimiter);
@@ -69,14 +71,12 @@ public class FileDatabaseClient implements DatabaseClient<NonRelationalUpdate, N
 		return readDatabase();
     }
 
-	@Override
 	public void executeUpdate(NonRelationalUpdate update) {
 		List<GameObject> result = update.operate(readDatabase());
 
 		writeToDatabase(result);
 	}
 
-	@Override
 	public <R> List<R> executeQuery(NonRelationalQuery query) {
 		return (List<R>) query.operate(readDatabase());
 	}

@@ -1,8 +1,8 @@
-package reivajh06.kata6.adapters.sql.sqlite.updates;
+package reivajh06.kata6.adapters.relational.sql.sqlite.updates;
 
-import reivajh06.kata6.adapters.sql.SqlSentence;
+import reivajh06.kata6.adapters.relational.sql.SqlSentence;
 import reivajh06.kata6.domain.model.GameObject;
-import reivajh06.kata6.ports.RelationalUpdate;
+import reivajh06.kata6.adapters.relational.RelationalUpdate;
 
 import java.util.Arrays;
 import java.util.List;

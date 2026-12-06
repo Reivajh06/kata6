@@ -1,10 +1,9 @@
-package reivajh06.kata6.adapters.file;
+package reivajh06.kata6.adapters.non_relational.file;
 
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
 
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class FileParser {

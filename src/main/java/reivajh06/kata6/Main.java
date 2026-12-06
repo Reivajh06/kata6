@@ -1,18 +1,17 @@
 package reivajh06.kata6;
 
-import reivajh06.kata6.adapters.file.Condition;
-import reivajh06.kata6.adapters.file.FileClientException;
-import reivajh06.kata6.adapters.file.FileDatabaseClient;
-import reivajh06.kata6.adapters.file.queries.FileSelect;
-import reivajh06.kata6.adapters.file.updates.FileDelete;
-import reivajh06.kata6.adapters.file.updates.FileInsert;
-import reivajh06.kata6.adapters.sql.Dialect;
-import reivajh06.kata6.adapters.sql.SqlDatabaseClient;
+import reivajh06.kata6.domain.Condition;
+import reivajh06.kata6.adapters.non_relational.file.FileClientException;
+import reivajh06.kata6.adapters.non_relational.file.FileDatabaseClient;
+import reivajh06.kata6.adapters.non_relational.file.queries.FileSelect;
+import reivajh06.kata6.adapters.non_relational.file.updates.FileDelete;
+import reivajh06.kata6.adapters.non_relational.file.updates.FileInsert;
+import reivajh06.kata6.adapters.relational.sql.Dialect;
+import reivajh06.kata6.adapters.relational.sql.SqlDatabaseClient;
 import reivajh06.kata6.domain.model.GameObject;
+import reivajh06.kata6.domain.model.GameObjectField;
 import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.DatabaseClient;
-import reivajh06.kata6.ports.NonRelationalQuery;
-import reivajh06.kata6.ports.NonRelationalUpdate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,15 +21,15 @@ import java.util.stream.Collectors;
 public class Main {
 
 	public static void main(String[] args) throws Exception {
-		try(DatabaseClient<?, ?> sqliteDatabase = SqlDatabaseClient.connectTo(
+		try(DatabaseClient sqliteDatabase = SqlDatabaseClient.connectTo(
 				"src/main/resources/game_objects.db",
 				Dialect.SQLITE
 		);
-			DatabaseClient<?, ?> csvDatabase = FileDatabaseClient.from(
+			DatabaseClient csvDatabase = FileDatabaseClient.from(
 					"src/main/resources/file_database.csv",
 					";"
 			);
-			DatabaseClient<?, ?> textDatabase = FileDatabaseClient.from(
+			DatabaseClient textDatabase = FileDatabaseClient.from(
 					"src/main/resources/file_database.text",
 					":"
 			)) {
@@ -61,7 +60,7 @@ public class Main {
 			demonstrateFileDatabase(csvSample, ";", "CSV");
 			demonstrateFileDatabase(textSample, ":", "Text");
 
-			try(DatabaseClient<?, ?> missingDatabase = FileDatabaseClient.from(
+			try(DatabaseClient missingDatabase = FileDatabaseClient.from(
 					sampleDirectory.resolve("missing.csv").toString(), ";")) {
 				missingDatabase.gameObjects();
 			} catch(FileClientException expected) {
@@ -85,23 +84,23 @@ public class Main {
 						"sprites/potion.png", 8, 12, false)
 		);
 
-		try(DatabaseClient<NonRelationalUpdate, NonRelationalQuery> database =
+		try(FileDatabaseClient database =
 				FileDatabaseClient.from(databasePath.toString(), delimiter)) {
 			// Start with an empty sample file; the bundled databases remain unchanged.
 			database.executeUpdate(new FileInsert(sampleObjects));
 			System.out.println("%s sample after insert: %s".formatted(label, identifiers(database.gameObjects())));
 
 			List<GameObject> selected = database.executeQuery(new FileSelect()
-					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY))
-					.addCondition(Condition.valueLessThan(GameObject::width, 32.0, false)));
+					.addCondition(Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY))
+					.addCondition(Condition.valueLessThan(GameObjectField.WIDTH, 32.0, false)));
 			System.out.println("%s enemies narrower than 32: %s".formatted(label, identifiers(selected)));
 
 			database.executeUpdate(new FileDelete()
-					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+					.addCondition(Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY)));
 			System.out.println("%s sample after deleting enemies: %s".formatted(label, identifiers(database.gameObjects())));
 		}
 
-		try(DatabaseClient<?, ?> reopened = FileDatabaseClient.from(databasePath.toString(), delimiter)) {
+		try(DatabaseClient reopened = FileDatabaseClient.from(databasePath.toString(), delimiter)) {
 			System.out.println("%s sample after reopening: %s".formatted(label, identifiers(reopened.gameObjects())));
 		}
 	}

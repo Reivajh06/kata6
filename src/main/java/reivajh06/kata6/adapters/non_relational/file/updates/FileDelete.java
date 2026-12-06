@@ -1,8 +1,8 @@
-package reivajh06.kata6.adapters.file.updates;
+package reivajh06.kata6.adapters.non_relational.file.updates;
 
-import reivajh06.kata6.adapters.file.Condition;
+import reivajh06.kata6.domain.Condition;
 import reivajh06.kata6.domain.model.GameObject;
-import reivajh06.kata6.ports.NonRelationalUpdate;
+import reivajh06.kata6.adapters.non_relational.NonRelationalUpdate;
 
 import java.util.HashSet;
 import java.util.List;

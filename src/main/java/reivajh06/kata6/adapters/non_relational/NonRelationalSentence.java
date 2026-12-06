@@ -1,4 +1,4 @@
-package reivajh06.kata6.ports;
+package reivajh06.kata6.adapters.non_relational;
 
 import reivajh06.kata6.domain.model.GameObject;
 

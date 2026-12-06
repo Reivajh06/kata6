@@ -1,9 +1,9 @@
-package reivajh06.kata6.adapters.file.queries;
+package reivajh06.kata6.adapters.non_relational.file.queries;
 
-import reivajh06.kata6.adapters.file.Condition;
-import reivajh06.kata6.adapters.sql.ResultMapper;
+import reivajh06.kata6.domain.Condition;
+import reivajh06.kata6.adapters.relational.sql.ResultMapper;
 import reivajh06.kata6.domain.model.GameObject;
-import reivajh06.kata6.ports.NonRelationalQuery;
+import reivajh06.kata6.adapters.non_relational.NonRelationalQuery;
 
 import java.util.HashSet;
 import java.util.List;

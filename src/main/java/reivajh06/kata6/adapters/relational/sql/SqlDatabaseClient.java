@@ -1,14 +1,18 @@
-package reivajh06.kata6.adapters.sql;
+package reivajh06.kata6.adapters.relational.sql;
 
-import reivajh06.kata6.adapters.sql.sqlite.queries.SqlSelect;
+import reivajh06.kata6.adapters.relational.RelationalQuery;
+import reivajh06.kata6.adapters.relational.RelationalSentence;
+import reivajh06.kata6.adapters.relational.RelationalUpdate;
+import reivajh06.kata6.adapters.relational.sql.sqlite.queries.SqlSelect;
+import reivajh06.kata6.domain.Condition;
 import reivajh06.kata6.domain.model.GameObject;
-import reivajh06.kata6.ports.*;
+import reivajh06.kata6.ports.DatabaseClient;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SqlDatabaseClient implements DatabaseClient<RelationalUpdate, RelationalQuery> {
+public class SqlDatabaseClient implements DatabaseClient {
 
 	public static SqlDatabaseClient connectTo(String databasePath, Dialect tag) {
 		return new SqlDatabaseClient(databasePath, tag);
@@ -51,12 +55,10 @@ public class SqlDatabaseClient implements DatabaseClient<RelationalUpdate, Relat
 		return dialect;
 	}
 
-	@Override
 	public void executeUpdate(RelationalUpdate update) {
 		execute(update);
 	}
 
-	@Override
 	public <R> List<R> executeQuery(RelationalQuery query) {
 		return execute(query);
 	}
@@ -104,6 +106,14 @@ public class SqlDatabaseClient implements DatabaseClient<RelationalUpdate, Relat
 	@Override
 	public List<GameObject> gameObjects() {
 		return executeQuery(new SqlSelect());
+	}
+
+	@Override
+	public List<GameObject> gameObjectsBy(List<Condition> conditions) {
+		SqlSelect select = new SqlSelect();
+		conditions.forEach(select::addCondition);
+
+		return executeQuery(select);
 	}
 
 	@Override

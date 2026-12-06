@@ -1,6 +1,6 @@
-package reivajh06.kata6.ports;
+package reivajh06.kata6.adapters.non_relational;
 
-import reivajh06.kata6.adapters.sql.ResultMapper;
+import reivajh06.kata6.adapters.relational.sql.ResultMapper;
 
 public non-sealed interface NonRelationalQuery extends NonRelationalSentence{
 

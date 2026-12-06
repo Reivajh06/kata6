@@ -12,8 +12,6 @@ import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectField;
 import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.DatabaseClient;
-import reivajh06.kata6.adapters.non_relational.NonRelationalQuery;
-import reivajh06.kata6.adapters.non_relational.NonRelationalUpdate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,15 +21,15 @@ import java.util.stream.Collectors;
 public class Main {
 
 	public static void main(String[] args) throws Exception {
-		try(DatabaseClient<?, ?> sqliteDatabase = SqlDatabaseClient.connectTo(
+		try(DatabaseClient sqliteDatabase = SqlDatabaseClient.connectTo(
 				"src/main/resources/game_objects.db",
 				Dialect.SQLITE
 		);
-			DatabaseClient<?, ?> csvDatabase = FileDatabaseClient.from(
+			DatabaseClient csvDatabase = FileDatabaseClient.from(
 					"src/main/resources/file_database.csv",
 					";"
 			);
-			DatabaseClient<?, ?> textDatabase = FileDatabaseClient.from(
+			DatabaseClient textDatabase = FileDatabaseClient.from(
 					"src/main/resources/file_database.text",
 					":"
 			)) {
@@ -62,7 +60,7 @@ public class Main {
 			demonstrateFileDatabase(csvSample, ";", "CSV");
 			demonstrateFileDatabase(textSample, ":", "Text");
 
-			try(DatabaseClient<?, ?> missingDatabase = FileDatabaseClient.from(
+			try(DatabaseClient missingDatabase = FileDatabaseClient.from(
 					sampleDirectory.resolve("missing.csv").toString(), ";")) {
 				missingDatabase.gameObjects();
 			} catch(FileClientException expected) {
@@ -86,7 +84,7 @@ public class Main {
 						"sprites/potion.png", 8, 12, false)
 		);
 
-		try(DatabaseClient<NonRelationalUpdate, NonRelationalQuery> database =
+		try(FileDatabaseClient database =
 				FileDatabaseClient.from(databasePath.toString(), delimiter)) {
 			// Start with an empty sample file; the bundled databases remain unchanged.
 			database.executeUpdate(new FileInsert(sampleObjects));
@@ -102,7 +100,7 @@ public class Main {
 			System.out.println("%s sample after deleting enemies: %s".formatted(label, identifiers(database.gameObjects())));
 		}
 
-		try(DatabaseClient<?, ?> reopened = FileDatabaseClient.from(databasePath.toString(), delimiter)) {
+		try(DatabaseClient reopened = FileDatabaseClient.from(databasePath.toString(), delimiter)) {
 			System.out.println("%s sample after reopening: %s".formatted(label, identifiers(reopened.gameObjects())));
 		}
 	}

@@ -11,10 +11,8 @@ import reivajh06.kata6.adapters.relational.sql.sqlite.updates.SqlDelete;
 import reivajh06.kata6.adapters.relational.sql.sqlite.updates.SqlInsert;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectType;
-import reivajh06.kata6.ports.DatabaseClient;
 import reivajh06.kata6.ports.DatabaseClientContractTest;
 import reivajh06.kata6.adapters.relational.RelationalQuery;
-import reivajh06.kata6.adapters.relational.RelationalUpdate;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -42,23 +40,23 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @TempDir
     Path temporaryDirectory;
 
-    private final List<DatabaseClient<RelationalUpdate, RelationalQuery>> openClients = new ArrayList<>();
+    private final List<SqlDatabaseClient> openClients = new ArrayList<>();
 
     @AfterEach
     void closeClients() throws Exception {
         // The client keeps its connection open; release it so the temporary files can be deleted.
-        for (DatabaseClient<RelationalUpdate, RelationalQuery> client : openClients) client.close();
+        for (SqlDatabaseClient client : openClients) client.close();
     }
 
     @Override
-    protected DatabaseClient<RelationalUpdate, RelationalQuery> clientWith(List<GameObject> objects) throws Exception {
+    protected SqlDatabaseClient clientWith(List<GameObject> objects) throws Exception {
         Path database = newDatabase();
         replaceRows(database, objects);
         return connectTo(database);
     }
 
-    private DatabaseClient<RelationalUpdate, RelationalQuery> connectTo(Path database) {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client =
+    private SqlDatabaseClient connectTo(Path database) {
+        SqlDatabaseClient client =
                 SqlDatabaseClient.connectTo(database.toString(), Dialect.SQLITE);
         openClients.add(client);
         return client;
@@ -66,7 +64,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void readsAndMapsRowsFromTheIncludedSqlScript() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = connectTo(newDatabase());
+        SqlDatabaseClient client = connectTo(newDatabase());
 
         List<GameObject> actual = client.executeQuery(new SqlSelect());
 
@@ -77,7 +75,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void selectSentenceMapsEveryDomainField() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
 
         for (GameObject expected : OBJECTS) {
             SqlSelect query = new SqlSelect();
@@ -89,14 +87,14 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void selectSentenceReturnsAnEmptyListForAnEmptyTableWithoutFilters() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(List.of());
+        SqlDatabaseClient client = clientWith(List.of());
 
         assertTrue(client.executeQuery(new SqlSelect()).isEmpty());
     }
 
     @Test
     void appliesMultipleBoundQueryParameters() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
         SqlSelect query = new SqlSelect();
         query.addParam("type", "ENEMY");
         query.addParam("collidable", 1);
@@ -108,7 +106,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void returnsNoRowsWhenAFilterDoesNotMatch() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
         SqlSelect query = new SqlSelect();
         query.addParam("identifier", "missing_identifier");
 
@@ -117,7 +115,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void treatsSqlInsideAQueryParameterAsData() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
         SqlSelect query = new SqlSelect();
         query.addParam("type", "ENEMY' OR 1=1 --");
 
@@ -128,7 +126,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void reportsAMissingSchemaThroughTheReadingPort() {
         // SQLite creates an empty file on connection, but the missing schema must still be reported.
-        DatabaseClient<RelationalUpdate, RelationalQuery> client =
+        SqlDatabaseClient client =
                 connectTo(temporaryDirectory.resolve("without-schema.db"));
 
         RuntimeException failure = assertThrows(RuntimeException.class, client::gameObjects);
@@ -150,7 +148,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void reportsAnInvalidQueryInsteadOfReturningAnEmptyList() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
         RelationalQuery query = new MappedQuery<Integer>(
                 "SELECT COUNT(*) FROM missing_table", List.of(), row -> row.getInt(1));
 
@@ -164,7 +162,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     void releasesReadResourcesBeforeReturningMappedObjects() throws Exception {
         Path database = newDatabase();
         replaceRows(database, OBJECTS);
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = connectTo(database);
+        SqlDatabaseClient client = connectTo(database);
 
         List<GameObject> actual = client.executeQuery(selectObjects("", List.of()));
 
@@ -175,7 +173,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
     @Test
     void releasesResourcesAndPreservesTheCauseWhenMappingFails() throws Exception {
         Path database = newDatabase();
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = connectTo(database);
+        SqlDatabaseClient client = connectTo(database);
         SQLException mappingFailure = new SQLException("Cannot map this row");
         RelationalQuery query = new MappedQuery<GameObject>(SELECT_OBJECTS, List.of(), row -> {
             throw mappingFailure;
@@ -190,7 +188,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void persistsAnInsertAndKeepsQuotedSqlTextAsData() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
         GameObject object = new GameObject("quoted_item",
                 "O'Brien'); DROP TABLE game_objects; --", GameObjectType.ITEM,
                 "sprites/quoted.png", 12.5, 16.25, false);
@@ -205,7 +203,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void deletesEveryRowMatchingAllConditionsAndPreservesTheOthers() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
         SqlDelete deletion = new SqlDelete();
         deletion.addParam("type", "ENEMY");
         deletion.addParam("collidable", 1);
@@ -219,7 +217,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void preservesRowsWhenNoDeleteConditionMatches() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
         SqlDelete deletion = new SqlDelete();
         deletion.addParam("identifier", "missing_identifier");
 
@@ -230,7 +228,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void treatsSqlInsideADeleteValueAsData() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
         SqlDelete deletion = new SqlDelete();
         deletion.addParam("name", "' OR 1=1 --");
 
@@ -241,7 +239,7 @@ class SqlDatabaseClientTest extends DatabaseClientContractTest {
 
     @Test
     void deletesAGameObjectUsingTheSameStoredRepresentationsAsInsertion() throws Exception {
-        DatabaseClient<RelationalUpdate, RelationalQuery> client = clientWith(OBJECTS);
+        SqlDatabaseClient client = clientWith(OBJECTS);
 
         client.executeUpdate(SqlDelete.ofGameObject(OBJECTS.getFirst()));
 

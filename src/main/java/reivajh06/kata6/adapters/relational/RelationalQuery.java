@@ -1,6 +1,6 @@
-package reivajh06.kata6.ports;
+package reivajh06.kata6.adapters.relational;
 
-import reivajh06.kata6.adapters.sql.ResultMapper;
+import reivajh06.kata6.adapters.relational.sql.ResultMapper;
 
 public non-sealed interface RelationalQuery extends RelationalSentence{
 

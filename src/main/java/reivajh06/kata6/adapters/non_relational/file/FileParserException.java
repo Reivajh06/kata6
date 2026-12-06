@@ -1,4 +1,4 @@
-package reivajh06.kata6.adapters.file;
+package reivajh06.kata6.adapters.non_relational.file;
 
 public class FileParserException extends RuntimeException {
 

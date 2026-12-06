@@ -1,4 +1,4 @@
-package reivajh06.kata6.ports;
+package reivajh06.kata6.adapters.relational;
 
 import java.util.List;
 

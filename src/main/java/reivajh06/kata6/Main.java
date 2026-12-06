@@ -1,18 +1,19 @@
 package reivajh06.kata6;
 
-import reivajh06.kata6.adapters.file.Condition;
-import reivajh06.kata6.adapters.file.FileClientException;
-import reivajh06.kata6.adapters.file.FileDatabaseClient;
-import reivajh06.kata6.adapters.file.queries.FileSelect;
-import reivajh06.kata6.adapters.file.updates.FileDelete;
-import reivajh06.kata6.adapters.file.updates.FileInsert;
-import reivajh06.kata6.adapters.sql.Dialect;
-import reivajh06.kata6.adapters.sql.SqlDatabaseClient;
+import reivajh06.kata6.domain.Condition;
+import reivajh06.kata6.adapters.non_relational.file.FileClientException;
+import reivajh06.kata6.adapters.non_relational.file.FileDatabaseClient;
+import reivajh06.kata6.adapters.non_relational.file.queries.FileSelect;
+import reivajh06.kata6.adapters.non_relational.file.updates.FileDelete;
+import reivajh06.kata6.adapters.non_relational.file.updates.FileInsert;
+import reivajh06.kata6.adapters.relational.sql.Dialect;
+import reivajh06.kata6.adapters.relational.sql.SqlDatabaseClient;
 import reivajh06.kata6.domain.model.GameObject;
+import reivajh06.kata6.domain.model.GameObjectField;
 import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.DatabaseClient;
-import reivajh06.kata6.ports.NonRelationalQuery;
-import reivajh06.kata6.ports.NonRelationalUpdate;
+import reivajh06.kata6.adapters.non_relational.NonRelationalQuery;
+import reivajh06.kata6.adapters.non_relational.NonRelationalUpdate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -92,12 +93,12 @@ public class Main {
 			System.out.println("%s sample after insert: %s".formatted(label, identifiers(database.gameObjects())));
 
 			List<GameObject> selected = database.executeQuery(new FileSelect()
-					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY))
-					.addCondition(Condition.valueLessThan(GameObject::width, 32.0, false)));
+					.addCondition(Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY))
+					.addCondition(Condition.valueLessThan(GameObjectField.WIDTH, 32.0, false)));
 			System.out.println("%s enemies narrower than 32: %s".formatted(label, identifiers(selected)));
 
 			database.executeUpdate(new FileDelete()
-					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+					.addCondition(Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY)));
 			System.out.println("%s sample after deleting enemies: %s".formatted(label, identifiers(database.gameObjects())));
 		}
 

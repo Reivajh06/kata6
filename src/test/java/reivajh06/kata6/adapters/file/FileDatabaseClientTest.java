@@ -5,10 +5,16 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import reivajh06.kata6.adapters.file.queries.FileSelect;
-import reivajh06.kata6.adapters.file.updates.FileDelete;
-import reivajh06.kata6.adapters.file.updates.FileInsert;
+import reivajh06.kata6.adapters.non_relational.NonRelationalUpdate;
+import reivajh06.kata6.domain.Condition;
+import reivajh06.kata6.adapters.non_relational.file.FileClientException;
+import reivajh06.kata6.adapters.non_relational.file.FileDatabaseClient;
+import reivajh06.kata6.adapters.non_relational.file.FileParserException;
+import reivajh06.kata6.adapters.non_relational.file.queries.FileSelect;
+import reivajh06.kata6.adapters.non_relational.file.updates.FileDelete;
+import reivajh06.kata6.adapters.non_relational.file.updates.FileInsert;
 import reivajh06.kata6.domain.model.GameObject;
+import reivajh06.kata6.domain.model.GameObjectField;
 import reivajh06.kata6.domain.model.GameObjectType;
 import reivajh06.kata6.ports.DatabaseClientContractTest;
 
@@ -190,23 +196,23 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	protected static Stream<Arguments> domainConditions() {
 		return Stream.of(
 				Arguments.of("enum equality",
-						Condition.ofValue(GameObject::type, GameObjectType.ENEMY), OBJECTS.subList(0, 3)),
+						Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY), OBJECTS.subList(0, 3)),
 				Arguments.of("enum inequality",
-						Condition.valueDifferentFrom(GameObject::type, GameObjectType.ENEMY), OBJECTS.subList(3, 4)),
+						Condition.valueDifferentFrom(GameObjectField.TYPE, GameObjectType.ENEMY), OBJECTS.subList(3, 4)),
 				Arguments.of("string equality",
-						Condition.ofValue(GameObject::name, "Potion"), List.of(OBJECTS.getLast())),
+						Condition.ofValue(GameObjectField.NAME, "Potion"), List.of(OBJECTS.getLast())),
 				Arguments.of("boolean equality",
-						Condition.ofValue(GameObject::collidable, false), List.of(OBJECTS.get(2))),
+						Condition.ofValue(GameObjectField.COLLIDABLE, false), List.of(OBJECTS.get(2))),
 				Arguments.of("numeric equality",
-						Condition.ofValue(GameObject::width, 24.0), List.of(OBJECTS.get(1))),
+						Condition.ofValue(GameObjectField.WIDTH, 24.0), List.of(OBJECTS.get(1))),
 				Arguments.of("strictly less than excludes the boundary",
-						Condition.valueLessThan(GameObject::width, 24.0, false), OBJECTS.subList(2, 4)),
+						Condition.valueLessThan(GameObjectField.WIDTH, 24.0, false), OBJECTS.subList(2, 4)),
 				Arguments.of("less than or equal includes the boundary",
-						Condition.valueLessThan(GameObject::width, 24.0, true), OBJECTS.subList(1, 4)),
+						Condition.valueLessThan(GameObjectField.WIDTH, 24.0, true), OBJECTS.subList(1, 4)),
 				Arguments.of("strictly greater than excludes the boundary",
-						Condition.valueGreaterThan(GameObject::width, 24.0, false), List.of(OBJECTS.getFirst())),
+						Condition.valueGreaterThan(GameObjectField.WIDTH, 24.0, false), List.of(OBJECTS.getFirst())),
 				Arguments.of("greater than or equal includes the boundary",
-						Condition.valueGreaterThan(GameObject::width, 24.0, true), OBJECTS.subList(0, 2))
+						Condition.valueGreaterThan(GameObjectField.WIDTH, 24.0, true), OBJECTS.subList(0, 2))
 		);
 	}
 
@@ -214,8 +220,8 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	void selectsOnlyObjectsMatchingEveryCondition() throws Exception {
 		try(FileDatabaseClient client = clientWith(OBJECTS)) {
 			List<GameObject> actual = client.executeQuery(new FileSelect()
-					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY))
-					.addCondition(Condition.ofValue(GameObject::collidable, true)));
+					.addCondition(Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY))
+					.addCondition(Condition.ofValue(GameObjectField.COLLIDABLE, true)));
 
 			assertEquals(OBJECTS.subList(0, 2), actual);
 		}
@@ -225,7 +231,7 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	void returnsAnEmptyQueryResultWhenNothingMatches() throws Exception {
 		try(FileDatabaseClient client = clientWith(OBJECTS)) {
 			List<GameObject> actual = client.executeQuery(new FileSelect()
-					.addCondition(Condition.ofValue(GameObject::id, "missing_identifier")));
+					.addCondition(Condition.ofValue(GameObjectField.ID, "missing_identifier")));
 
 			assertTrue(actual.isEmpty());
 			assertEquals(OBJECTS, client.gameObjects());
@@ -256,7 +262,7 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	void deletesMatchingRowsAndPersistsTheSurvivors() throws Exception {
 		try(FileDatabaseClient client = clientWith(OBJECTS)) {
 			client.executeUpdate(new FileDelete()
-					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+					.addCondition(Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY)));
 
 			assertEquals(List.of(OBJECTS.getLast()), client.gameObjects());
 		}
@@ -268,8 +274,8 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 
 	@Test
 	void deletionUsesTheSameAndConditionsAsSelection() throws Exception {
-		Condition enemy = Condition.ofValue(GameObject::type, GameObjectType.ENEMY);
-		Condition collidable = Condition.ofValue(GameObject::collidable, true);
+		Condition enemy = Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY);
+		Condition collidable = Condition.ofValue(GameObjectField.COLLIDABLE, true);
 
 		try(FileDatabaseClient client = clientWith(OBJECTS)) {
 			List<GameObject> selected = client.executeQuery(new FileSelect()
@@ -287,7 +293,7 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	void preservesAllRowsWhenTheDeleteConditionDoesNotMatch() throws Exception {
 		try(FileDatabaseClient client = clientWith(OBJECTS)) {
 			client.executeUpdate(new FileDelete()
-					.addCondition(Condition.ofValue(GameObject::id, "missing_identifier")));
+					.addCondition(Condition.ofValue(GameObjectField.ID, "missing_identifier")));
 
 			assertEquals(OBJECTS, client.gameObjects());
 		}
@@ -306,7 +312,7 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	void removesAllRowsWhenEveryObjectMatches() throws Exception {
 		try(FileDatabaseClient client = clientWith(OBJECTS)) {
 			client.executeUpdate(new FileDelete()
-					.addCondition(Condition.valueGreaterThan(GameObject::width, 0.0, false)));
+					.addCondition(Condition.valueGreaterThan(GameObjectField.WIDTH, 0.0, false)));
 
 			assertTrue(client.gameObjects().isEmpty());
 			assertEquals(0L, Files.size(databasePath()), "The old file contents must be truncated");
@@ -317,7 +323,7 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	void deletesFromAnEmptyDatabase() throws Exception {
 		try(FileDatabaseClient client = clientWith(List.of())) {
 			client.executeUpdate(new FileDelete()
-					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY)));
+					.addCondition(Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY)));
 
 			assertTrue(client.gameObjects().isEmpty());
 		}
@@ -327,7 +333,7 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	void repeatedDeletionDoesNotRemoveUnmatchedObjects() throws Exception {
 		try(FileDatabaseClient client = clientWith(OBJECTS)) {
 			FileDelete deletion = new FileDelete()
-					.addCondition(Condition.ofValue(GameObject::type, GameObjectType.ENEMY));
+					.addCondition(Condition.ofValue(GameObjectField.TYPE, GameObjectType.ENEMY));
 
 			client.executeUpdate(deletion);
 			client.executeUpdate(deletion);
@@ -337,16 +343,24 @@ class FileDatabaseClientTest extends DatabaseClientContractTest {
 	}
 
 	@Test
-	void doesNotRewriteTheFileIfADeleteConditionFails() throws Exception {
+	void doesNotRewriteTheFileIfAnUpdateFails() throws Exception {
 		try(FileDatabaseClient client = clientWith(OBJECTS)) {
 			byte[] originalContent = Files.readAllBytes(databasePath());
-			IllegalStateException conditionFailure = new IllegalStateException("Cannot evaluate condition");
-			FileDelete deletion = new FileDelete().addCondition(new Condition(object -> {
-				throw conditionFailure;
-			}));
+			IllegalStateException updateFailure = new IllegalStateException("Cannot operate update");
+			NonRelationalUpdate failingUpdate = new NonRelationalUpdate() {
+				@Override
+				public List<GameObject> operate(List<GameObject> currentContent) {
+					throw updateFailure;
+				}
 
-			assertSame(conditionFailure, assertThrows(IllegalStateException.class,
-					() -> client.executeUpdate(deletion)));
+				@Override
+				public List<?> params() {
+					return List.of();
+				}
+			};
+
+			assertSame(updateFailure, assertThrows(IllegalStateException.class,
+					() -> client.executeUpdate(failingUpdate)));
 			assertArrayEquals(originalContent, Files.readAllBytes(databasePath()));
 		}
 	}

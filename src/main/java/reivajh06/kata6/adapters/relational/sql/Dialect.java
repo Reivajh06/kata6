@@ -1,4 +1,4 @@
-package reivajh06.kata6.adapters.sql;
+package reivajh06.kata6.adapters.relational.sql;
 
 public enum Dialect {
 

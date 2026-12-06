@@ -3,16 +3,16 @@
 # Kata 6 · SQLite Persistence
 
 **Swap the storage, keep the domain.**<br>
-A Java application that reads and filters the same game objects from SQLite and from two delimited files through one shared database port.
+A Java application that reads and filters the same game objects from SQLite, two delimited files, and memory through one shared database port.
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Maven](https://img.shields.io/badge/Maven-3.x-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-JDBC_3.53-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![JUnit](https://img.shields.io/badge/JUnit-5.11-25A162?style=for-the-badge&logo=junit5&logoColor=white)
 
-![Tests](https://img.shields.io/badge/tests-103_passing-brightgreen?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-117_passing-brightgreen?style=flat-square)
 ![Architecture](https://img.shields.io/badge/architecture-ports_%26_adapters-blueviolet?style=flat-square)
-[![Repetition](https://img.shields.io/badge/repetition-2_of_3-orange?style=flat-square)](#repetition-history)
+[![Repetition](https://img.shields.io/badge/repetition-3_of_3-brightgreen?style=flat-square)](#repetition-history)
 
 [Quick start](#build-and-run) · [Architecture](#architecture-and-design-decisions) · [Tests](#verification-and-tests) · [Limitations](#current-scope-and-limitations)
 
@@ -24,7 +24,7 @@ A Java application that reads and filters the same game objects from SQLite and 
 
 | | Section | | Section |
 | :-: | --- | :-: | --- |
-| 1 | [Objective and second repetition](#objective-and-second-repetition) | 7 | [Project structure](#project-structure) |
+| 1 | [Objective and third repetition](#objective-and-third-repetition) | 7 | [Project structure](#project-structure) |
 | 2 | [Requirements and dependencies](#requirements-and-dependencies) | 8 | [Verification and tests](#verification-and-tests) |
 | 3 | [Build and run](#build-and-run) | 9 | [Repetition history](#repetition-history) |
 | 4 | [Included databases and output](#included-databases-and-output) | 10 | [Current scope and limitations](#current-scope-and-limitations) |
@@ -33,11 +33,11 @@ A Java application that reads and filters the same game objects from SQLite and 
 
 ---
 
-## Objective and second repetition
+## Objective and third repetition
 
-This second repetition implements a Java application that reads game objects from **SQLite** and from **two local file databases**. Its objective is to replace the persistence mechanism while keeping the domain model and the application's reading contract stable.
+This third repetition implements a Java application that reads game objects from **SQLite**, from **two local file databases**, and from **memory**. Its objective is to replace the persistence mechanism while keeping the domain model and the application's reading contract stable.
 
-`Main` reads the three databases through the `DatabaseClient` port, prints their object counts, and compares their contents. As the **variation of this repetition**, it then runs the same filtered query (enemies with a width of at least `30`) through `gameObjectsBy` on all three clients and checks that they return the same objects. Finally, it demonstrates file insertion, filtered selection, deletion, reopening, and a missing-file error using temporary sample files. The same `GameObject` model represents an object regardless of its storage format.
+`Main` reads the three databases through the `DatabaseClient` port, prints their object counts, and compares their contents. As the **variation of this repetition**, it loads the SQLite objects into an `InMemoryDatabase`, compares both reads, and runs a filtered query (collidable objects narrower than `32`) on SQLite and on memory. It then runs the repetition 2 query (enemies with a width of at least `30`) through `gameObjectsBy` on the three bundled clients and checks that they return the same objects. Finally, it demonstrates file insertion, filtered selection, deletion, reopening, and a missing-file error using temporary sample files. The same `GameObject` model represents an object regardless of its storage format.
 
 The exercise focuses on:
 
@@ -133,6 +133,11 @@ Text: 139 game objects
 SQLite and CSV match: true
 SQLite and text match: true
 CSV and text match: true
+Memory (loaded from SQLite): 139 game objects
+SQLite and memory match: true
+SQLite collidables narrower than 32: 1
+Memory collidables narrower than 32: 1
+SQLite and memory filtered results match: true
 SQLite enemies with width >= 30: [enemy_slime, enemy_blue_slime, …, enemy_bandit_captain]
 CSV enemies with width >= 30: [enemy_slime, enemy_blue_slime, …, enemy_bandit_captain]
 Text enemies with width >= 30: [enemy_slime, enemy_blue_slime, …, enemy_bandit_captain]
@@ -145,9 +150,27 @@ The comparison groups objects by their complete record value and counts occurren
 
 All three resources contain the same 139 records defined by `game_objects.sql`, so reading the same data through any adapter produces the same domain objects.
 
+### In-memory client
+
+The variation of this repetition adds `InMemoryDatabase`, an adapter that keeps its game objects in a list. It only implements `gameObjects()` and an empty `close()`; filtering comes from the port's default `gameObjectsBy`. `Main` fills it with the objects already read from SQLite:
+
+```java
+try(DatabaseClient memoryDatabase = new InMemoryDatabase(sqliteObjects)) {
+    List<Condition> smallCollidables = List.of(
+            Condition.ofValue(GameObjectField.COLLIDABLE, true),
+            Condition.valueLessThan(GameObjectField.WIDTH, 32.0, false)
+    );
+    ...
+}
+```
+
+The same conditions become `WHERE collidable = ? AND width < ?` in SQLite and an in-memory filter in `InMemoryDatabase`. Only one of the 139 objects matches, so the comparison shows both adapters excluding the same rows.
+
+The client copies the list it receives, so later changes to the caller's list do not reach it, and every read returns a new copy. Null elements are **dropped on purpose** when the client is created: a list of 140 entries with one `null` produces a client with 139 objects.
+
 ### Filtered query across clients
 
-The variation of this repetition builds one list of conditions and passes it to every client through the port:
+Repetition 2 introduced this query, which builds one list of conditions and passes it to every file and SQLite client through the port:
 
 ```java
 List<Condition> wideEnemies = List.of(
@@ -201,7 +224,7 @@ The project uses a **ports and adapters** architecture:
 | --- | --- |
 | Domain model | `GameObject`, `GameObjectType`, `GameObjectField`, `Condition` |
 | Output port | `DatabaseClient` |
-| Persistence adapters | `SqlDatabaseClient` (relational), `FileDatabaseClient` (nonrelational) |
+| Persistence adapters | `SqlDatabaseClient` (relational), `FileDatabaseClient` (nonrelational), `InMemoryDatabase` (memory) |
 | Entry point | `Main` creates adapters, compares full and filtered reads through the port, and demonstrates file operations on temporary data |
 
 This small application does not introduce a separate application service.
@@ -212,11 +235,13 @@ flowchart TD
     Port --> Domain["GameObject, Condition (domain)"]
     SQL[SqlDatabaseClient] -. implements .-> Port
     File[FileDatabaseClient] -. implements .-> Port
+    Memory[InMemoryDatabase] -. implements .-> Port
     SQL --> JDBC["Relational sentences and JDBC"]
     JDBC --> SQLite[(SQLite)]
     File --> Parser["FileParser and nonrelational operations"]
     Parser --> CSV["CSV: semicolon delimiter"]
     Parser --> Text["Text: colon delimiter"]
+    Memory --> List["List of GameObject"]
 ```
 
 ### A port shaped by the domain
@@ -236,7 +261,7 @@ public interface DatabaseClient extends AutoCloseable {
 }
 ```
 
-- **`gameObjectsBy` has a default implementation** that filters in memory. Any adapter gets filtering for free; `FileDatabaseClient` uses it.
+- **`gameObjectsBy` has a default implementation** that filters in memory. Any adapter gets filtering for free; `FileDatabaseClient` and `InMemoryDatabase` use it.
 - **Adapters can override it** to push the filter down to the storage. `SqlDatabaseClient` translates the conditions into a parameterized `WHERE` clause, so SQLite only returns the matching rows.
 
 ### Conditions are data, not lambdas
@@ -282,7 +307,7 @@ Code that only needs to read uses the `DatabaseClient` type and works with any a
 - **Nonrelational storage** could implement the port with another adapter. Only `gameObjects()` is mandatory; filtering comes from the default method. A format such as JSON would need its own parsing and writing implementation.
 
 > [!NOTE]
-> These are extension points of the design. MySQL and JSON adapters are **not** implemented in this repetition.
+> These are extension points of the design. MySQL and JSON adapters are **not** implemented in this repetition. `InMemoryDatabase` shows the minimum such an adapter needs.
 
 <p align="right"><a href="#kata-6--sqlite-persistence">↑ Back to top</a></p>
 
@@ -398,6 +423,8 @@ src/
 │   │           ├── NonRelationalSentence.java
 │   │           ├── NonRelationalQuery.java
 │   │           ├── NonRelationalUpdate.java
+│   │           ├── in_memory/
+│   │           │   └── InMemoryDatabase.java
 │   │           └── file/
 │   │               ├── FileDatabaseClient.java
 │   │               ├── FileParser.java
@@ -416,6 +443,7 @@ src/
     ├── ports/DatabaseClientContractTest.java
     └── adapters/
         ├── sql/sqlite/SqlDatabaseClientTest.java
+        ├── in_memory/InMemoryDatabaseTest.java
         └── file/
             ├── FileDatabaseClientTest.java
             └── TextDatabaseClientTest.java
@@ -429,15 +457,16 @@ src/
 
 ### Automated verification
 
-`mvn test` was run on **6 December 2026** for this revision: **103 tests, 0 failures, 0 errors**.
+`mvn test` was run on **6 December 2026** for this revision: **117 tests, 0 failures, 0 errors**.
 
 | Test suite | Tests | Main checks |
 | --- | :-: | --- |
 | `SqlDatabaseClientTest` | 25 | Reading, mapping, parameter binding, insert/delete, missing schema, connection/query failures, resource release, plus the shared contract |
 | `FileDatabaseClientTest` | 39 | CSV reading, parsing errors, insertion, filtered queries, comparison boundaries, deletion persistence, multiple-condition semantics, empty files, failure handling, plus the shared contract |
 | `TextDatabaseClientTest` | 39 | The same file checks using the `:` delimiter |
+| `InMemoryDatabaseTest` | 14 | Insertion order, copies on creation and on read, dropped nulls, reading after closing, plus the shared contract |
 
-- **Shared contract:** `DatabaseClientContractTest` is inherited by the SQLite and both file suites, so every adapter is checked against the same domain fixtures. It covers reading every domain field, reading an empty store, and `gameObjectsBy` with seven condition sets: no conditions, equal and different enum, a boolean, a range on one field, conditions on two fields, and SQL text used as a value. Because SQLite translates conditions into SQL and the file adapters filter in memory, these cases verify that **both adapters return the same objects for the same conditions**.
+- **Shared contract:** `DatabaseClientContractTest` is inherited by the SQLite, both file, and the in-memory suites, so every adapter is checked against the same domain fixtures. It covers reading every domain field, reading an empty store, and `gameObjectsBy` with seven condition sets: no conditions, equal and different enum, a boolean, a range on one field, conditions on two fields, and SQL text used as a value. Because SQLite translates conditions into SQL and the file adapters filter in memory, these cases verify that **every adapter returns the same objects for the same conditions**.
 - **Isolation:** SQLite test databases are created from the included SQL script. File update and query tests use temporary files, verify survivors and existing records, and reopen the database to check persistence.
 - **Read-only resources:** tests against the included file resources confirm that reading leaves their contents unchanged.
 - **Injection:** SQL text passed as a query parameter, a delete value, an inserted name, or a condition value is treated as data.
@@ -446,7 +475,7 @@ Surefire writes local reports to `target/surefire-reports/`. The `target` direct
 
 ### Application verification
 
-`Main` was run on **6 December 2026** with the run command from [Build and run](#build-and-run); its output is recorded in [Program output](#program-output). The three bundled stores return the same 139 objects and the same 25 filtered enemies, the file samples produce the expected identifiers, and the missing-file sample reports the controlled error.
+`Main` was run on **6 December 2026** with the run command from [Build and run](#build-and-run); its output is recorded in [Program output](#program-output). The three bundled stores return the same 139 objects and the same 25 filtered enemies, the in-memory client matches SQLite on all objects and on the 1 small collidable, the file samples produce the expected identifiers, and the missing-file sample reports the controlled error.
 
 ### Failure verification
 
@@ -471,7 +500,26 @@ The automated SQLite tests cover a database in a nonexistent parent directory, a
 
 ## Repetition history
 
-This README documents **repetition 2**, tagged as [`v2.0.0`](https://github.com/Reivajh06/kata6/tree/v2.0.0). It repeats connection, query, row mapping, the output port, and execution from `Main`, and adds one variation: the same filtered query run on every client. Its development can be followed through these commits:
+This README documents **repetition 3**, tagged as [`v3.0.0`](https://github.com/Reivajh06/kata6/tree/v3.0.0). It repeats connection, query, row mapping, the output port, and execution from `Main`, and adds one variation: an in-memory adapter compared with SQLite. Its development can be followed through these commits:
+
+| Commit | Third-repetition milestone |
+| --- | --- |
+| `90bfeeb` | Set up the Maven build and its dependencies |
+| `2a84373` | Included the SQL script and SQLite database |
+| `5cd7f2b` | Created the `GameObject` domain model |
+| `ea55ea6` | Created `Condition` for field comparisons |
+| `e836f7f` | Created the `DatabaseClient` output port |
+| `780a7eb` | Created the SQL client with dialects and row mapping |
+| `c1f4c30` | Created SQLite select, insert, and delete statements |
+| `af8d0fc` | Tested the SQLite adapter against the shared contract |
+| `8602ddc` | Created the file client and parser |
+| `f34bb3b` | Included the CSV and text databases with their tests |
+| `beb74a7` | Compared full and filtered reads of every client in `Main` |
+| `eae88f6` | Variation: added the in-memory database |
+
+### Repetition 2
+
+Repetition 2 is tagged as [`v2.0.0`](https://github.com/Reivajh06/kata6/tree/v2.0.0). It repeats connection, query, row mapping, the output port, and execution from `Main`, and adds one variation: the same filtered query run on every client. Its development can be followed through these commits:
 
 | Commit | Second-repetition milestone |
 | --- | --- |
@@ -516,7 +564,7 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 | :-: | :-: | --- |
 | 1 | [`v1.0.0`](https://github.com/Reivajh06/kata6/tree/v1.0.0) | ✅ Implemented and tested |
 | 2 | [`v2.0.0`](https://github.com/Reivajh06/kata6/tree/v2.0.0) | ✅ Implemented and tested |
-| 3 | `v3.0.0` | ⏳ Pending |
+| 3 | [`v3.0.0`](https://github.com/Reivajh06/kata6/tree/v3.0.0) | ✅ Implemented and tested |
 
 > [!IMPORTANT]
 > The assignment requires at least three identifiable repetitions with equivalent scope. Repetitions 2 and 3 should repeat connection, query, row mapping, the output port, and execution from `Main`, with only small variations such as data or a simple filter.
@@ -531,6 +579,7 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 | File reading and filtering through the port | ✅ Implemented and tested |
 | SQLite insert and delete (adapter API) | ✅ Implemented and tested |
 | File insert, select, and delete (adapter API) | ✅ Implemented and tested |
+| In-memory reading and filtering through the port | ✅ Implemented and tested |
 | Bundled data snapshots in sync | ✅ Same 139 records in all three stores |
 | Other SQL engines and file formats | 💡 Possible extensions |
 
@@ -540,6 +589,7 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 - **Whole-file writes:** updates replace the file directly; there is no atomic replacement or concurrent-update coordination.
 - **Autocommit flag:** `enableAutocommit()` and `disableAutocommit()` only toggle an internal flag; they do not call JDBC's `Connection.setAutoCommit()`. When the flag is enabled, the client calls `connection.commit()` after each statement, which the SQLite driver rejects while the connection is in its default auto-commit mode. The demonstrated reads and tests leave the flag disabled.
 - **Non-selective variation filter:** every enemy in the bundled data is at least `30` wide, so the width condition of the repetition 2 query excludes nothing. The three clients agree, but the output does not show the width comparison discarding rows.
+- **Dropped nulls:** `InMemoryDatabase` silently removes `null` entries when it is created instead of rejecting them, so a `null` produced upstream is not reported.
 - **No synchronization:** the three supplied data snapshots are independent files that currently hold the same records. They are not kept in sync automatically; `Main` reports any future differences.
 
 <p align="right"><a href="#kata-6--sqlite-persistence">↑ Back to top</a></p>
@@ -558,6 +608,7 @@ The video should cover:
 - [ ] A connection or reading failure
 - [ ] Why the port was narrowed and the sentence API moved into the adapters
 - [ ] The comparison output, including the filtered query run on every client
+- [ ] The in-memory adapter and its comparison with SQLite
 - [ ] File selection, deletion, and persistence using the temporary samples
 - [ ] The repetition process
 

@@ -6,6 +6,8 @@ import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.ports.DatabaseClient;
 import reivajh06.kata6.ports.DatabaseClientContractTest;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -40,5 +42,23 @@ class InMemoryDatabaseTest extends DatabaseClientContractTest {
 
 		assertDoesNotThrow(client::close);
 		assertEquals(OBJECTS, client.gameObjects());
+	}
+
+	@Test
+	void changingTheSourceListAfterCreationDoesNotChangeTheStoredObjects() {
+		List<GameObject> source = new ArrayList<>(OBJECTS.subList(0, 2));
+		DatabaseClient client = clientWith(source);
+
+		source.add(OBJECTS.get(3));
+		source.remove(0);
+
+		assertEquals(OBJECTS.subList(0, 2), client.gameObjects());
+	}
+
+	@Test
+	void dropsNullObjectsAndKeepsTheRest() {
+		DatabaseClient client = clientWith(Arrays.asList(OBJECTS.get(0), null, OBJECTS.get(3), null));
+
+		assertEquals(List.of(OBJECTS.get(0), OBJECTS.get(3)), client.gameObjects());
 	}
 }

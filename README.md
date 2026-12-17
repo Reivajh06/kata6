@@ -596,20 +596,6 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 
 ## Explanatory video
 
-> [!WARNING]
-> **Video link: pending publication.** The assignment requires a video of no more than **7 minutes**, and its link must be added here before final submission.
-
-The video should cover:
-
-- [ ] The table or SQL script
-- [ ] How a row becomes a `GameObject`
-- [ ] The output port and the SQLite adapter
-- [ ] How the same `Condition` becomes SQL in one adapter and an in-memory filter in the other
-- [ ] A connection or reading failure
-- [ ] Why the port was narrowed and the sentence API moved into the adapters
-- [ ] The comparison output, including the filtered query run on every client
-- [ ] The in-memory adapter and its comparison with SQLite
-- [ ] File selection, deletion, and persistence using the temporary samples
-- [ ] The repetition process
+[video link](https://youtu.be/43KACvZrOjA)
 
 <p align="right"><a href="#kata-6--sqlite-persistence">↑ Back to top</a></p>

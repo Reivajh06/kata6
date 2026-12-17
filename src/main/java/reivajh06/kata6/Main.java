@@ -1,6 +1,5 @@
 package reivajh06.kata6;
 
-import reivajh06.kata6.domain.Condition;
 import reivajh06.kata6.adapters.non_relational.file.FileClientException;
 import reivajh06.kata6.adapters.non_relational.file.FileDatabaseClient;
 import reivajh06.kata6.adapters.non_relational.file.queries.FileSelect;
@@ -9,6 +8,7 @@ import reivajh06.kata6.adapters.non_relational.file.updates.FileInsert;
 import reivajh06.kata6.adapters.non_relational.in_memory.InMemoryDatabase;
 import reivajh06.kata6.adapters.relational.sql.Dialect;
 import reivajh06.kata6.adapters.relational.sql.SqlDatabaseClient;
+import reivajh06.kata6.domain.Condition;
 import reivajh06.kata6.domain.model.GameObject;
 import reivajh06.kata6.domain.model.GameObjectField;
 import reivajh06.kata6.domain.model.GameObjectType;
